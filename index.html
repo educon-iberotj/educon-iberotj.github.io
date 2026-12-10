@@ -380,7 +380,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--line2)}
 .s-fin{background:var(--mute-bg);color:var(--fg2)} .s-pausa{background:var(--mute-bg);color:var(--fg3)} .s-cancel{background:var(--mute-bg);color:var(--fg3);text-decoration:line-through}
 .jrs{display:flex;gap:4px;flex-wrap:wrap} .jr{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--fg3);white-space:nowrap} .jr.ok{border:1px solid transparent;background:var(--ok-bg);color:var(--ok)} .jr.warn{border:1px solid transparent;background:var(--warn-bg);color:var(--warn)} .jr.na{border-style:solid;border-color:var(--line2);color:var(--fg3);opacity:.7}
 .jr-step{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line2)} .jr-step:first-of-type{border-top:0} .jr-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--mute-bg);color:var(--fg3)} .jr-n.ok{background:var(--ok-bg);color:var(--ok)} .jr-n.warn{background:var(--warn-bg);color:var(--warn)}
-.a-urg{background:var(--crit-bg);color:var(--crit)} .a-aten{background:var(--warn-bg);color:var(--warn)} .a-ok{background:var(--ok-bg);color:var(--ok)} .a-tiempo{background:var(--info-bg);color:var(--info)}
+.a-urg{background:var(--crit-bg);color:var(--crit)} .a-na{background:var(--mute-bg);color:var(--fg3)} .a-aten{background:var(--warn-bg);color:var(--warn)} .a-ok{background:var(--ok-bg);color:var(--ok)} .a-tiempo{background:var(--info-bg);color:var(--info)}
 .bar{height:6px;background:var(--line2);border-radius:3px;overflow:hidden;min-width:70px}
 .bar i{display:block;height:100%;background:var(--rojo);border-radius:3px}
 .bar.full i{background:var(--ok)}
@@ -668,7 +668,7 @@ tr.pint td{background:color-mix(in srgb,var(--warn) 6%,transparent)}
 .mat{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:var(--fg2);letter-spacing:.02em}
 .asbtns{display:flex;gap:6px;flex:none}
 .asb{min-width:98px;padding:0 12px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer;color:var(--fg2)}
-.asb:hover{border-color:var(--fg3)} .asb.on{border-color:currentColor} .asb.on.a-ok{background:var(--ok-bg);color:var(--ok)} .asb.on.a-urg{background:var(--crit-bg);color:var(--crit)}
+.asb:hover{border-color:var(--fg3)} .asb.on{border-color:currentColor} .asb.on.a-ok{background:var(--ok-bg);color:var(--ok)} .asb.on.a-urg{background:var(--crit-bg);color:var(--crit)} .asb.on.a-na{background:var(--mute-bg);color:var(--fg2)}
 .qr-over{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
 .qr-card{background:var(--panel);color:var(--fg);border-radius:14px;padding:22px;width:min(520px,100%);display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
 .qr-img{background:#fff;border-radius:10px;padding:10px;width:min(360px,100%);margin:0 auto} .qr-img svg{width:100%;height:auto;display:block}
@@ -2207,8 +2207,9 @@ function vFaltantes() {
 }
 
 // ---------- alumnos, cobranza y asistencia ----------
-const ASIS = { P:['Asistencia','a-ok'], F:['Falta','a-urg'] };
-const asE = e => e === 'P' || e === 'R' ? 'P' : 'F';
+const ASIS = { P:['Asistencia','a-ok'], F:['Falta','a-urg'], N:['No inscrito','a-na'] };
+const asE = e => e === 'N' ? 'N' : e === 'P' || e === 'R' ? 'P' : 'F';
+const asCorto = e => e === 'P' ? 'A' : e === 'N' ? 'NA' : 'F';
 const METODOS = ['Transferencia','Pago en línea','Pago en caja'];
 function metodoStd(t) { const n = norm(t || ''); const i = [['transf', 'Transferencia'], ['deposito', 'Transferencia'], ['linea', 'Pago en línea'], ['caja', 'Pago en caja']].map(([k, v]) => [n.indexOf(k), v]).filter(([p]) => p >= 0).sort((u, v) => u[0] - v[0]); return i.length ? i[0][1] : ''; }
 const matDe = a => a.matricula || '';
@@ -2254,9 +2255,10 @@ function cobro(a) {
 }
 function asisDe(gid, aid) {
   const x = D.byId[gid]; const marcas = D.asisByGen[gid] || {}; const fechas = Object.keys(marcas).filter(f => f <= TODAY);
-  let p = 0, f = 0;
-  fechas.forEach(fe => { const e = (marcas[fe][aid] || {}).estado; if (e && asE(e) === 'P') p++; else f++; });
-  return { sesiones:fechas.length, p, r:0, f, j:0, pct: fechas.length ? Math.round(p / fechas.length * 100) : null };
+  let p = 0, f = 0, n = 0;
+  fechas.forEach(fe => { const e = (marcas[fe][aid] || {}).estado; const k = e ? asE(e) : 'F'; if (k === 'P') p++; else if (k === 'N') n++; else f++; });
+  const cuenta = fechas.length - n;
+  return { sesiones:fechas.length, p, r:0, f, j:n, pct: cuenta ? Math.round(p / cuenta * 100) : null };
 }
 function deriveAlumnos() {
   const byGen = {}; for (const [id, a] of Object.entries(S.alumnos || {})) (byGen[a.generacionId] = byGen[a.generacionId] || []).push([id, a]);
@@ -2528,14 +2530,14 @@ function vAsistencia() {
     <select class="in flt" id="as-fecha" style="width:auto" aria-label="Sesión">${(fechas.length ? fechas : [fecha]).map(f => `<option value="${f}" ${f === fecha ? 'selected' : ''}>${fdw(f)} ${f.slice(0, 4)}${f === TODAY ? ' · hoy' : f > TODAY ? ' · próxima' : ''}</option>`).join('')}</select>
     <div class="tabs"><button class="tab ${!conc ? 'on' : ''}" data-act="as-conc" data-v="">Pasar lista</button><button class="tab ${conc ? 'on' : ''}" data-act="as-conc" data-v="1">Concentrado</button></div></div>
   ${conc ? `<div class="card tbl-w"><table class="mods"><thead><tr><th>Alumno</th>${todas.map(f => `<th class="num" style="font-size:11px">${fd(f, false)}</th>`).join('')}<th>%</th></tr></thead><tbody>
-    ${als.map(([id, a]) => { const s = asisDe(gid, id); return `<tr><td><a href="#a-${id}">${esc(nombreAl(a))}</a></td>${todas.map(f => { const e0 = (((D.asisByGen[gid] || {})[f] || {})[id] || {}).estado, e = e0 && asE(e0); return `<td class="num" style="text-align:center">${e ? `<span class="pill ${ASIS[e][1]}" style="padding:1px 6px">${e === 'P' ? 'A' : 'F'}</span>` : (D.asisByGen[gid] || {})[f] ? '<span class="pill a-urg" style="padding:1px 6px">F</span>' : '<span class="muted">·</span>'}</td>`; }).join('')}<td class="num">${pctTxt(s.pct)}</td></tr>`; }).join('')}
+    ${als.map(([id, a]) => { const s = asisDe(gid, id); return `<tr><td><a href="#a-${id}">${esc(nombreAl(a))}</a></td>${todas.map(f => { const e0 = (((D.asisByGen[gid] || {})[f] || {})[id] || {}).estado, e = e0 && asE(e0); return `<td class="num" style="text-align:center">${e ? `<span class="pill ${ASIS[e][1]}" style="padding:1px 6px" title="${ASIS[e][0]}">${asCorto(e)}</span>` : (D.asisByGen[gid] || {})[f] ? '<span class="pill a-urg" style="padding:1px 6px">F</span>' : '<span class="muted">·</span>'}</td>`; }).join('')}<td class="num">${pctTxt(s.pct)}</td></tr>`; }).join('')}
   </tbody></table></div>` : `
   <section class="card pad sec"><div class="sec-h"><div><h2>${esc(x.nombre)} ${genB(x)}</h2><div class="small muted">${fdw(fecha)} ${fecha.slice(0, 4)}${mod ? ` · Módulo ${mod.idx + 1}${mod.nombre ? ': ' + esc(mod.nombre) : ''}${mod.profesorId ? ' · ' + esc(profName(mod.profesorId)) : ''}` : ''}${x.g.horario ? ' · ' + esc(x.g.horario) : ''}</div></div>
     <div class="tools">${ed ? `<button class="btn w" data-act="as-todos" data-g="${gid}" data-f="${fecha}">Todos con asistencia</button><button class="btn pri w" data-act="as-qr" data-g="${gid}" data-f="${fecha}">Mostrar QR</button>` : ''}</div></div>
-    <div class="meta"><span><b>${cuenta('P')}</b> asistencias</span><span><b>${cuenta('F')}</b> faltas</span><span class="muted">${sinMarca} sin marcar</span></div>
+    <div class="meta"><span><b>${cuenta('P')}</b> asistencias</span><span><b>${cuenta('F')}</b> faltas</span>${cuenta('N') ? `<span><b>${cuenta('N')}</b> no inscritos</span>` : ''}<span class="muted">${sinMarca} sin marcar</span></div>
     <div class="list">${als.map(([id, a]) => { const m = marcas[id] || {}; return `<div class="li asrow"><div style="flex:1;min-width:0"><a href="#a-${id}"><b>${esc(nombreAl(a))}</b></a>${m.via === 'QR' ? `<span class="small muted"> · QR ${esc(m.hora || '')}</span>` : ''}</div>
       <div class="asbtns">${Object.entries(ASIS).map(([k, [t, c]]) => `<button class="asb ${m.estado && asE(m.estado) === k ? 'on ' + c : ''} w" data-act="as-set" data-g="${gid}" data-f="${fecha}" data-a="${id}" data-v="${k}" aria-label="${t}" ${ed ? '' : 'disabled'}>${t}</button>`).join('')}</div></div>`; }).join('') || '<div class="empty">Este grupo no tiene alumnos activos.</div>'}</div>
-    <div class="small muted">Los que queden sin marcar cuentan como falta cuando ya hay lista en esa fecha.</div>
+    <div class="small muted">Los que queden sin marcar cuentan como falta cuando ya hay lista en esa fecha. «No inscrito» es para quien se unió después: esa sesión no cuenta ni como asistencia ni como falta.</div>
   </section>`}
   ${ui.qr ? vQR() : ''}`;
 }
@@ -2841,7 +2843,7 @@ async function exportarAsistencia() {
     const als = Object.entries(S.alumnos).filter(([, a]) => a.generacionId === x.id).sort((a, b) => nombreAl(a[1]).localeCompare(nombreAl(b[1])));
     const rows = als.map(([id, a]) => {
       const r = { 'Matrícula':a.matricula || '', 'Alumno':nombreAl(a) }; let p = 0, f = 0;
-      fechas.forEach(d => { const e = (marcas[d] || {})[id]; const v = e ? ASIS[asE(e.estado)][0] : ''; if (e) { if (asE(e.estado) === 'P') p++; else f++; } r[fdc(d)] = v; });
+      fechas.forEach(d => { const e = (marcas[d] || {})[id]; const v = e ? ASIS[asE(e.estado)][0] : ''; if (e) { const k = asE(e.estado); if (k === 'P') p++; else if (k === 'F') f++; } r[fdc(d)] = v; });
       r['Asistencias'] = p; r['Faltas'] = f; r['% asistencia'] = (p + f) ? Math.round(p / (p + f) * 100) + '%' : '';
       return r;
     });
