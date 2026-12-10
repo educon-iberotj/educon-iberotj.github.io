@@ -43,3 +43,7 @@ La base de datos se respalda sola todos los días y se guardan los últimos 30 d
 
 - La llave que va en `index.html` es la **publishable / anon**: está hecha para ir en la página. Los datos solo se pueden leer o cambiar con sesión iniciada.
 - La llave **service_role** nunca se pone en este repositorio.
+
+## Aviso por correo de pendientes
+
+Cuando asignas un pendiente a alguien del equipo, le llega un correo desde la cuenta de Gmail de EduCon con el título, la fecha límite y la liga para abrirlo (función `avisar-tarea` en Supabase). Necesita dos secretos en Supabase → Edge Functions → Secrets: `GMAIL_USER` (el correo de EduCon) y `GMAIL_APP_PASSWORD` (una contraseña de aplicación de esa cuenta de Google). Sin ellos la app funciona igual, solo no manda el aviso.

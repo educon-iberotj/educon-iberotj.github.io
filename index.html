@@ -246,6 +246,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_EEJaaTEXrh0y8j_dq82C4g_kXt8nrYF';
     async respaldo() { const { data, error } = await sb.from('respaldos').select('creado,filas,datos').order('creado', { ascending:false }).limit(1).maybeSingle(); if (error) throw error; return data; },
     async equipo() { const { data } = await sb.from('perfiles').select('id,nombre,email,rol,alcance').order('nombre'); return data || []; },
     async asignarAlcance(id, gens) { const { error } = await sb.rpc('asignar_alcance', { p_usuario: id, p_gens: gens }); if (error) throw error; },
+    async avisarTarea(tarea, usuario) { try { const { data } = await sb.functions.invoke('avisar-tarea', { body: { tarea, usuario } }); return data || {}; } catch (e) { return { error: String(e) }; } },
     async adminUsuarios(body) { const { data, error } = await sb.functions.invoke('admin-usuarios', { body }); if (error) { let m = error.message; try { const r = await error.context.json(); if (r && r.error) m = r.error; } catch {} throw new Error(m); } if (data && data.error) throw new Error(data.error); return data; },
     async asignarRol(id, rol) { const { error } = await sb.rpc('asignar_rol', { p_usuario: id, p_rol: rol }); if (error) throw error; },
     async profiles(ids) {
@@ -2224,7 +2225,7 @@ async function newTask(extra) {
   await save('tareas', nid, doc, 'Pendiente creado');
   return nid;
 }
-function taskPatch(id, fn, msg) { const t = strip(S.tareas[id]); fn(t); if (t.estado === 'Completada' && !t.completada) t.completada = TODAY; if (t.estado !== 'Completada') t.completada = null; save('tareas', id, t, msg); }
+function taskPatch(id, fn, msg) { const t = strip(S.tareas[id]); fn(t); if (t.estado === 'Completada' && !t.completada) t.completada = TODAY; if (t.estado !== 'Completada') t.completada = null; return save('tareas', id, t, msg); }
 async function asSearch(q) {
   const box = $('#as-res'); if (!box) return;
   const qv = (q || '').trim();
@@ -2820,7 +2821,8 @@ document.addEventListener('click', async e => {
   else if (act === 't-group') { ui.tGroup = a.dataset.v; render(); }
   else if (act === 't-more') { ui.tShow = a.dataset.v; render(); }
   else if (act === 't-done') { e.stopPropagation(); taskPatch(id, t => { t.estado = t.estado === 'Completada' ? 'No iniciada' : 'Completada'; }, S.tareas[id].estado === 'Completada' ? 'Reabierto' : '¡Completado!'); }
-  else if (act === 't-asig') { taskPatch(id, t => { t.asignados = [...new Set([...(t.asignados || []), a.dataset.u])]; }, 'Asignado'); }
+  else if (act === 't-asig') { const u = a.dataset.u; await taskPatch(id, t => { t.asignados = [...new Set([...(t.asignados || []), u])]; }, 'Asignado');
+    if (u !== myId && user && user.avisarTarea) user.avisarTarea(id, u).then(r => { if (r && r.ok) toast('Asignado · le llegó un correo de aviso'); }); }
   else if (act === 't-asig-x') { taskPatch(id, t => { t.asignadosTexto = [...new Set([...(t.asignadosTexto || []), a.dataset.u])]; }, 'Asignado'); }
   else if (act === 't-unasig') { taskPatch(id, t => { t.asignados = (t.asignados || []).filter(x => x !== a.dataset.u); }); }
   else if (act === 't-unasig-x') { taskPatch(id, t => { t.asignadosTexto = (t.asignadosTexto || []).filter(x => x !== a.dataset.u); }); }
