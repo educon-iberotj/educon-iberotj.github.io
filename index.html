@@ -29,7 +29,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_EEJaaTEXrh0y8j_dq82C4g_kXt8nrYF';
   'use strict';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
   let session = null;
-  const QR = new URLSearchParams(location.search).get('qr');
+  const QR = new URLSearchParams(location.search).get('qr'), QRC = new URLSearchParams(location.search).get('c') || '';
   if (QR) {
     window.claude = { use: () => new Promise(() => {}) };
     const pinta = () => {
@@ -43,7 +43,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_EEJaaTEXrh0y8j_dq82C4g_kXt8nrYF';
       document.getElementById('qr-form').addEventListener('submit', async e => {
         e.preventDefault(); const dato = document.getElementById('qr-dato').value.trim(), msg = document.getElementById('qr-msg'), btn = document.getElementById('qr-btn');
         btn.disabled = true; msg.textContent = 'Registrando…';
-        const { data, error } = await sb.rpc('registrar_asistencia_qr', { p_token: QR, p_dato: dato });
+        const { data, error } = await sb.rpc('registrar_asistencia_qr', { p_token: QR, p_codigo: QRC, p_dato: dato });
         btn.disabled = false;
         if (error) { msg.textContent = 'No se pudo registrar. Intenta de nuevo.'; return; }
         if (data && data.ok) { try { localStorage.setItem('educon-qr-dato', dato); } catch (_) {} document.getElementById('qr-form').innerHTML = `<h1>¡Listo, ${String(data.nombre).replace(/[<>&]/g, '')}!</h1><p>Tu asistencia de hoy quedó registrada. Ya puedes cerrar esta página.</p>`; }
@@ -181,8 +181,14 @@ const SUPABASE_ANON_KEY = 'sb_publishable_EEJaaTEXrh0y8j_dq82C4g_kXt8nrYF';
       emit(col);
     }).subscribe();
   }
+  let rolDb = null;
+  const miRol = async () => { if (!rolDb) { const { data } = await sb.rpc('mi_rol'); rolDb = data || 'pendiente'; } return rolDb; };
   async function load(col) {
     const m = new Map(); let from = 0;
+    if (col === 'alumnos' && await miRol() === 'asistencia') {
+      const { data, error } = await sb.rpc('alumnos_basicos'); if (error) throw error;
+      (data || []).forEach(r => m.set(r.id, r.data)); cache[col] = m; return;
+    }
     for (;;) {
       const { data, error } = await sb.from('docs').select('id,data').eq('col', col).range(from, from + 999);
       if (error) throw error; data.forEach(r => m.set(r.id, r.data)); if (data.length < 1000) break; from += 1000;
@@ -236,7 +242,8 @@ const SUPABASE_ANON_KEY = 'sb_publishable_EEJaaTEXrh0y8j_dq82C4g_kXt8nrYF';
     id: async () => session.user.id,
     me: async () => (await user.profiles([session.user.id]))[session.user.id],
     isOwner: () => false, canEdit: () => true, can: async () => true,
-    async rol() { const { data } = await sb.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle(); return (data && data.rol) || 'coordinacion'; },
+    async rol() { const { data } = await sb.from('perfiles').select('rol').eq('id', session.user.id).maybeSingle(); return (data && data.rol) || 'pendiente'; },
+    async respaldo() { const { data, error } = await sb.from('respaldos').select('creado,filas,datos').order('creado', { ascending:false }).limit(1).maybeSingle(); if (error) throw error; return data; },
     async equipo() { const { data } = await sb.from('perfiles').select('id,nombre,email,rol,alcance').order('nombre'); return data || []; },
     async asignarAlcance(id, gens) { const { error } = await sb.rpc('asignar_alcance', { p_usuario: id, p_gens: gens }); if (error) throw error; },
     async adminUsuarios(body) { const { data, error } = await sb.functions.invoke('admin-usuarios', { body }); if (error) { let m = error.message; try { const r = await error.context.json(); if (r && r.error) m = r.error; } catch {} throw new Error(m); } if (data && data.error) throw new Error(data.error); return data; },
@@ -373,7 +380,7 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover{background:var(--line2)}
 .stsel{font:inherit;font-size:12.5px;font-weight:600;color:var(--fg2);background:var(--line2);border:1px solid var(--line);border-radius:999px;padding:2px 8px;margin-left:4px;cursor:pointer;vertical-align:1px}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .s-activo{background:var(--ok-bg);color:var(--ok)} .s-lanz{background:var(--info-bg);color:var(--info)}
-.s-plan{background:var(--warn-bg);color:var(--warn)} .s-des{background:var(--vio-bg);color:var(--vio)}
+.s-des{background:var(--vio-bg);color:var(--vio)}
 .stpick{font:inherit;font-size:12.5px;font-weight:600;border:1px solid transparent;border-radius:999px;padding:2px 24px 2px 10px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 13px) 55%,calc(100% - 9px) 55%;background-size:4px 4px;background-repeat:no-repeat;vertical-align:1px}
 .stpick:hover,.stpick:focus-visible{border-color:currentColor}
 .stpick option,.stpick optgroup{background:var(--panel);color:var(--fg)}
@@ -853,7 +860,7 @@ const ds = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const pd = s => { if (!s) return null; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const horarioDe = (g, d) => ((g.horarioDia || {})[pd(d).getDay()] || g.horario || '').replace(/^(Lun|Mar|Mié|Jue|Vie|Sáb|Dom)\s+/, '');
 const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate()+n); return ds(d); };
-const TODAY = ds(new Date());
+let TODAY = ds(new Date());
 const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const MESL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const DIA = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
@@ -1023,15 +1030,14 @@ function statusOf(g, sc) {
   const started = ini && ini <= TODAY;
   if (['Pausado','Cancelado'].includes(g.estatusManual)) return g.estatusManual;
   if (g.pausada || (p.oferta === 'Pausado' && !started)) return 'Pausado';
-  if (g.estatusManual === 'En planeación' && !(fin && TODAY > fin)) return 'En desarrollo'; // estatus anterior, ya se unió a En desarrollo
   if (ST_MAN.includes(g.estatusManual) && !(fin && TODAY > fin)) return g.estatusManual;
   if (!ini) return 'En desarrollo';
   if (TODAY < ini) return 'En lanzamiento';
   if (fin && TODAY > fin) return 'Concluido';
   return 'Activo';
 }
-const ST_CLS = { 'Activo':'s-activo','En lanzamiento':'s-lanz','En planeación':'s-plan','En desarrollo':'s-des','Concluido':'s-fin','Pausado':'s-pausa','Cancelado':'s-cancel' };
-const etapaOf = st => st === 'Activo' ? 'activos' : ['En lanzamiento','En planeación','En desarrollo'].includes(st) ? 'proximos' : 'historial';
+const ST_CLS = { 'Activo':'s-activo','En lanzamiento':'s-lanz','En desarrollo':'s-des','Concluido':'s-fin','Pausado':'s-pausa','Cancelado':'s-cancel' };
+const etapaOf = st => st === 'Activo' ? 'activos' : ['En lanzamiento','En desarrollo'].includes(st) ? 'proximos' : 'historial';
 const ETAPA_N = { activos:'Activos', proximos:'Próximos', historial:'Historial' };
 const ST_DESC = 'En desarrollo: en diseño o aún sin fecha de inicio · En lanzamiento: ya tiene fecha y está por iniciar · Activo: en clases · Concluido: ya terminó';
 const pill = (t, c) => `<span class="pill ${c}">${esc(t)}</span>`;
@@ -1097,6 +1103,7 @@ function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.hidden = 
 async function save(col, id, data, msg) {
   if (!db || !canWrite) { toast('No tienes permiso para editar'); return; }
   const body = { ...data, actualizadoEn: new Date().toISOString(), actualizadoPor: myId || null };
+  if (['programas','profesores','organizaciones','alumnos'].includes(col)) for (const f of ['nombre','apellidos']) if (typeof body[f] === 'string') body[f] = limpiaNombre(body[f]);
   if (col === 'programas') S.programas[id] = body; else if (col === 'generaciones') S.gens[id] = body;
   else if (col === 'profesores') S.profes[id] = body; else if (col === 'organizaciones') S.orgs[id] = body; else if (col === 'tareas') S.tareas[id] = body; else if (col === 'preguntas') S.preguntas[id] = body; else if (col === 'alumnos') S.alumnos[id] = body;
   render();
@@ -1114,6 +1121,8 @@ async function remove(col, id) {
   try { await db.collection(col).doc(id).delete(); toast('Eliminado'); } catch (e) { toast('No se pudo eliminar'); }
 }
 const clone = o => JSON.parse(JSON.stringify(o || {}));
+// nombres: sin espacios de sobra y con mayúscula al principio
+const limpiaNombre = t => { const v = String(t || '').replace(/\s+/g, ' ').trim(); return v ? v[0].toLocaleUpperCase('es-MX') + v.slice(1) : v; };
 const strip = o => { const c = clone(o); delete c.actualizadoEn; delete c.actualizadoPor; return c; };
 function readVal(el) {
   const t = el.dataset.t || 'text';
@@ -1267,11 +1276,6 @@ function atiende() {
   { const grp = {}; for (const c of D.salonConflicts.filter(c => c.d >= TODAY)) { const k = c.a.map(s => s.gid).sort().join('|') + '|' + c.salon; (grp[k] = grp[k] || []).push(c); }
     for (const cs of Object.values(grp)) { const c = cs[0]; A.push({ sev:3, d:c.d, t:`<b>Choque de salón:</b> ${esc(c.salon)} (${esc(c.sede.replace('Campus ', ''))}) lo usan ${c.a.map(s => esc(s.x.nombre)).join(' y ')} · ${cs.length === 1 ? 'el ' + fdw(c.d) : cs.length + ' días desde el ' + fdw(c.d)}`, h:'d-' + c.a[0].gid }); } }
   for (const s of D.inhHits.filter(s => s.d <= addDays(TODAY, 60))) A.push({ sev:2, d:s.d, t:`<b>Clase en día inhábil:</b> ${esc(s.x.nombre)} ${genB(s.x)}, módulo ${s.m.idx + 1}, el ${fdw(s.d)} (${esc(inhSet.get(s.d))})`, h:'d-' + s.gid });
-  for (const [id, o] of Object.entries(S.orgs)) {
-    if (!['Estratégica','Alta'].includes(o.prioridad) || !['En contacto','En negociación','Colaboración activa'].includes(o.etapa)) continue;
-    const lc = D.lastContact[id];
-    if (!lc || lc < hace30) A.push({ sev:1, d:lc || '0000', t:`<b>Dar seguimiento a ${esc(o.nombre)}</b> · ${esc(o.etapa.toLowerCase())}, ${lc ? 'último contacto ' + fd(lc, false) : 'sin contactos registrados'}`, h:'o-' + id });
-  }
   return A.sort((a, b) => b.sev - a.sev || a.d.localeCompare(b.d));
 }
 function vTablero() {
@@ -1281,7 +1285,7 @@ function vTablero() {
   const prox = G.filter(x => x.st === 'En lanzamiento').sort((a, b) => a.sc.inicio.localeCompare(b.sc.inicio))[0];
   const vivos = G.filter(x => x.st === 'Activo' || (x.st === 'En lanzamiento' && x.sc.inicio <= h90));
   const proximos = G.filter(x => x.st === 'En lanzamiento' && x.sc.inicio <= h90);
-  const resto = G.filter(x => ['En lanzamiento','En planeación','En desarrollo'].includes(x.st) && !vivos.includes(x));
+  const resto = G.filter(x => ['En lanzamiento','En desarrollo'].includes(x.st) && !vivos.includes(x));
   const sumIns = proximos.reduce((a, x) => a + insDe(x), 0), sumMeta = proximos.reduce((a, x) => a + (Number(x.g.meta) || 0), 0);
   const ingr = vivos.map(ingreso); const ingTot = ingr.reduce((a, r) => a + r.total, 0); const ingEst = ingr.some(r => r.est);
   const late = Object.values(S.tareas || {}).filter(t => t.estado !== 'Completada' && t.vence && t.vence < TODAY).length;
@@ -1297,12 +1301,10 @@ function vTablero() {
   const gantt = tl.map(x => { const a = x.sc.inicio < t0 ? t0 : x.sc.inicio, b = x.sc.fin >= t1 ? addDays(t1, -1) : x.sc.fin; const l = daysBetween(t0, a) / span * 100, w = Math.max(.8, (daysBetween(a, b) + 1) / span * 100);
     return `<div class="gl"><a href="#d-${x.id}">${esc(x.nombre)}</a> <span class="muted small">Gen ${x.gen}</span></div><div class="gt g6"><span class="now" style="left:${nowPct}%"></span><span class="gb" style="left:${l}%;width:${w}%;background:${D.col[x.g.programaId]}" title="${esc(x.label)}: ${fd(x.sc.inicio)} → ${fd(x.sc.fin)}${x.sc.finEst ? ' (fin estimado)' : ''}">${x.sc.inicio >= t0 ? `<em>${fd(x.sc.inicio, false)}</em>` : ''}</span></div>`; }).join('');
   const recent = [ ...Object.entries(S.gens).map(([id, o]) => ({ t:'Diplomado', n:(S.programas[o.programaId]||{}).nombre + ' · ' + (o.etiqueta||''), h:'d-'+id, o })),
-    ...Object.entries(S.orgs).map(([id, o]) => ({ t:'Vinculación', n:o.nombre, h:'o-'+id, o })),
     ...Object.entries(S.profes).map(([id, o]) => ({ t:'Profesor', n:o.nombre, h:'p-'+id, o })),
     ...Object.entries(S.programas).map(([id, o]) => ({ t:'Catálogo', n:o.nombre, h:'pr-'+id, o })),
     ...Object.entries(S.tareas || {}).map(([id, o]) => ({ t:'Pendiente', n:o.titulo, h:'t-'+id, o })) ]
     .filter(r => r.o.actualizadoEn).sort((a, b) => b.o.actualizadoEn.localeCompare(a.o.actualizadoEn)).slice(0, 6);
-  const orgs = Object.values(S.orgs);
   const SEV = { 3:'crit', 2:'warn', 1:'info' };
   return `
   <div class="dash-hero">
@@ -1345,9 +1347,6 @@ function vTablero() {
         <div class="list">${(() => { const L = Object.entries(S.tareas || {}).filter(([, t]) => t.estado !== 'Completada' && myId && (t.asignados || []).includes(myId)).sort((a, b) => (a[1].vence || '9').localeCompare(b[1].vence || '9'));
           return L.length ? L.slice(0, 7).map(([tid, t]) => `<div class="li small" style="align-items:center"><button class="tchk w" data-act="t-done" data-id="${tid}" aria-label="Completar"></button><a href="#t-${tid}" style="flex:1;min-width:0">${esc(t.titulo || 'Sin título')}</a>${dueTag(t)}</div>`).join('') : '<div class="muted small">No tienes pendientes asignados.</div>'; })()}</div>
       </section>
-      <section class="card pad sec"><div class="sec-h"><h2>Vinculación</h2><a class="small" href="#vinculacion">Abrir</a></div>
-        <div class="esc">${ETAPAS.slice(0, 7).map(e => { const n = orgs.filter(o => o.etapa === e).length; return `<div class="row ${/Aliado/.test(e) ? 'vino' : /Convenio/.test(e) ? 'top' : ''}"><span class="small">${esc(e)}</span><div class="b"><i style="width:${orgs.length ? n / Math.max(1, ...ETAPAS.map(x => orgs.filter(o => o.etapa === x).length)) * 100 : 0}%"></i></div><span class="num small">${n}</span></div>`; }).join('')}</div>
-      </section>
       <section class="card pad sec"><h2>Últimos cambios</h2>
         <div class="list">${recent.length ? recent.map(r => `<div class="li small"><div style="min-width:0"><a href="#${r.h}"><b>${esc(r.n)}</b></a><div class="muted">${r.t} · ${whoEl(r.o.actualizadoPor)} · ${ago(r.o.actualizadoEn)}</div></div></div>`).join('') : '<div class="muted small">Aquí verás quién cambió qué.</div>'}</div>
       </section>
@@ -1380,7 +1379,7 @@ function vDiplomados() {
   // 3 etapas; dentro de "Por arrancar" e "Historial" hay un subfiltro por estatus
   const tabs = [
     ['activos','Activos', x => x.st === 'Activo', []],
-    ['proximos','Próximos', x => ['En lanzamiento','En planeación','En desarrollo'].includes(x.st), [['lanzamiento','En lanzamiento', x => x.st === 'En lanzamiento'], ['desarrollo','En desarrollo', x => x.st === 'En desarrollo']]],
+    ['proximos','Próximos', x => ['En lanzamiento','En desarrollo'].includes(x.st), [['lanzamiento','En lanzamiento', x => x.st === 'En lanzamiento'], ['desarrollo','En desarrollo', x => x.st === 'En desarrollo']]],
     ['historial','Historial', x => ['Concluido','Pausado','Cancelado'].includes(x.st), [['concluidos','Concluidos', x => x.st === 'Concluido'], ['pausados','Pausados', x => x.st === 'Pausado'], ['cancelados','Cancelados', x => x.st === 'Cancelado']]]];
   const OLD = { marcha:'activos', arrancar:'proximos', desarrollo:'proximos', concluidos:'historial', pausados:'historial', cancelados:'historial', todos:'activos' };
   if (OLD[ui.genTab]) { if (['desarrollo','concluidos','pausados','cancelados'].includes(ui.genTab)) ui.genSub = ui.genTab; ui.genTab = OLD[ui.genTab]; }
@@ -1500,7 +1499,7 @@ const fLarga = d => { const t = pd(d); return `${DIAS_L[t.getDay()]} ${t.getDate
 const fMedia = d => { const t = pd(d); return `${t.getDate()} de ${MESES_L[t.getMonth()]} de ${t.getFullYear()}`; };
 const CAL_FN = 'https://jfhyqstfvdbixnjxsrxm.supabase.co/functions/v1/calendario';
 const CAL_PAGE = 'https://educon-iberotj.github.io/calendario.html';
-const CAL_VIVOS = ['Activo','En lanzamiento','En planeación','En desarrollo'];
+const CAL_VIVOS = ['Activo','En lanzamiento','En desarrollo'];
 function horaRango(t) {
   const m = /(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.\s?m\.|p\.\s?m\.)?\s*(?:[–—-]|a)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.\s?m\.|p\.\s?m\.)?/i.exec(t || ''); if (!m) return null;
   const cv = (h, mi, ap) => { h = +h; const p = ap ? ap[0].toLowerCase() : ''; if (p === 'p' && h < 12) h += 12; if (p === 'a' && h === 12) h = 0; return [h, +mi || 0]; };
@@ -1644,7 +1643,7 @@ function calPdf(id, mid) {
 }
 function vDescargas() {
   const para = ui.dlPara === 'profesor' ? 'profesor' : 'alumno';
-  const vivos = ['Activo','En lanzamiento','En planeación','En desarrollo'];
+  const vivos = ['Activo','En lanzamiento','En desarrollo'];
   const gs = D.gens.filter(x => x.sc.all.length && (ui.dlTodos || vivos.includes(x.st))).sort((a, b) => a.nombre.localeCompare(b.nombre) || a.gen - b.gen);
   const gid = gs.some(x => x.id === ui.dlGen) ? ui.dlGen : (gs[0] || {}).id;
   const x = D.byId[gid]; const mods = x ? x.sc.mods.filter(m => m.ses.length) : [];
@@ -1855,11 +1854,11 @@ function profStats(pid) {
 }
 function vProfes() {
   const q = norm(ui.profQ);
-  const L = Object.entries(S.profes).filter(([, p]) => !q || norm(p.nombre + ' ' + p.areas + ' ' + p.correo).includes(q)).map(([id, p]) => ({ id, p, ...profStats(id) })).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre));
+  const L = Object.entries(S.profes).filter(([, p]) => !q || norm(p.nombre + ' ' + p.areas + ' ' + p.correo + ' ' + (p.numMaestro || '')).includes(q)).map(([id, p]) => ({ id, p, ...profStats(id) })).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre));
   return `<div class="head"><div><h1>Profesores</h1><p>${Object.keys(S.profes).length} profesores. Sus módulos se llenan solos con lo que se asigna en cada diplomado.</p></div>
-    <div class="tools"><input type="search" id="q-prof" placeholder="Buscar por nombre, área o correo" value="${esc(ui.profQ)}" aria-label="Buscar"><button class="btn pri w" data-act="new-prof">+ Profesor</button></div></div>
-  <div class="card tbl-w"><table><thead><tr><th>Nombre</th><th>Contacto</th><th>Áreas</th><th>Módulos</th><th>Próxima clase</th></tr></thead><tbody>
-  ${L.map(r => `<tr class="click" data-go="p-${r.id}"><td><b>${esc(r.p.nombre)}</b>${!r.p.telefono && !r.p.correo ? '<div class="small" style="color:var(--warn)">Faltan datos de contacto</div>' : ''}</td><td class="small">${esc(r.p.telefono || '')}<div class="muted">${esc(r.p.correo || '')}</div></td><td class="small">${esc(r.p.areas || '')}</td><td class="num">${r.ms.length}</td><td class="small">${r.next ? `${fdw(r.next.d)}<div class="muted">${esc(r.next.x.nombre)}</div>` : '<span class="muted">—</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin resultados.</td></tr>'}
+    <div class="tools"><input type="search" id="q-prof" placeholder="Buscar por nombre, área, correo o número de maestro" value="${esc(ui.profQ)}" aria-label="Buscar"><button class="btn pri w" data-act="new-prof">+ Profesor</button></div></div>
+  <div class="card tbl-w"><table><thead><tr><th>Nombre</th><th>No. maestro</th><th>Contacto</th><th>Áreas</th><th>Módulos</th><th>Próxima clase</th></tr></thead><tbody>
+  ${L.map(r => `<tr class="click" data-go="p-${r.id}"><td><b>${esc(r.p.nombre)}</b>${!r.p.telefono && !r.p.correo ? '<div class="small" style="color:var(--warn)">Faltan datos de contacto</div>' : ''}</td><td class="small num">${r.p.numMaestro ? esc(r.p.numMaestro) : '<span class="muted">—</span>'}</td><td class="small">${esc(r.p.telefono || '')}<div class="muted">${esc(r.p.correo || '')}</div></td><td class="small">${esc(r.p.areas || '')}</td><td class="num">${r.ms.length}</td><td class="small">${r.next ? `${fdw(r.next.d)}<div class="muted">${esc(r.next.x.nombre)}</div>` : '<span class="muted">—</span>'}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin resultados.</td></tr>'}
   </tbody></table></div>`;
 }
 function vProfe(id) {
@@ -1872,6 +1871,7 @@ function vProfe(id) {
   <div class="grid2">
   <section class="card pad sec"><h2>Datos</h2><div class="form">
     ${fld('Nombre completo', `<input class="in" value="${esc(p.nombre)}" ${b('nombre')}>`)}
+    ${fld('Número de maestro IBERO', `<input class="in" value="${esc(p.numMaestro || '')}" placeholder="Ej. 123456" ${b('numMaestro')}>`)}
     ${fld('Teléfono', `<input class="in" value="${esc(p.telefono || '')}" ${b('telefono')}>`)}
     ${fld('Correo', `<input class="in" type="email" value="${esc(p.correo || '')}" ${b('correo')}>`)}
     ${fld('Años de experiencia', `<input class="in" value="${esc(p.experiencia || '')}" ${b('experiencia')}>`)}
@@ -1887,7 +1887,7 @@ function vProfe(id) {
 
 function vProgramas() {
   const L0 = Object.entries(S.programas).map(([id, p]) => { const gs = D.gens.filter(x => x.g.programaId === id); const orgs = Object.values(S.orgs).filter(o => (o.programas || []).includes(id) || o.todos).length;
-    const cur = gs.find(x => x.st === 'Activo'); const nx = gs.filter(x => ['En lanzamiento','En planeación','En desarrollo'].includes(x.st)).sort((a, b) => (a.sc.inicio || a.g.inicioTentativo || '9').localeCompare(b.sc.inicio || b.g.inicioTentativo || '9'))[0];
+    const cur = gs.find(x => x.st === 'Activo'); const nx = gs.filter(x => ['En lanzamiento','En desarrollo'].includes(x.st)).sort((a, b) => (a.sc.inicio || a.g.inicioTentativo || '9').localeCompare(b.sc.inicio || b.g.inicioTentativo || '9'))[0];
     return { id, p, gs, orgs, cur, nx }; }).sort((a, b) => a.p.nombre.localeCompare(b.p.nombre));
   const ofc = { 'Abierta':'s-activo','Cerrada (a la medida)':'s-lanz','En diseño':'s-des','Pausado':'s-pausa' };
   const tab = ui.catTab === 'precios' ? 'precios' : 'programas';
@@ -2142,7 +2142,7 @@ async function asSearch(q) {
 // ---------- por completar ----------
 function faltantes() {
   const out = { gens:[], mods:[], profes:[], profesOtros:0, orgs:[], orgsOtros:0, progs:[], okGens:0, totGens:0 };
-  const vivos = D.gens.filter(x => ['Activo','En lanzamiento','En planeación'].includes(x.st));
+  const vivos = D.gens.filter(x => ['Activo','En lanzamiento'].includes(x.st));
   out.totGens = vivos.length;
   for (const x of vivos) {
     const falta = [...x.missing, ...(x.st !== 'Activo' && !x.g.meta ? ['meta de inscritos'] : [])];
@@ -2154,7 +2154,7 @@ function faltantes() {
   }
   const usados = new Set(); vivos.forEach(x => x.sc.mods.forEach(m => m.profesorId && usados.add(m.profesorId)));
   for (const [id, p] of Object.entries(S.profes)) {
-    const f = []; if (!p.telefono) f.push('teléfono'); if (!p.correo) f.push('correo'); if (!p.licenciatura && !p.maestria) f.push('formación'); if (!p.areas) f.push('áreas');
+    const f = []; if (!p.telefono) f.push('teléfono'); if (!p.correo) f.push('correo'); if (!p.licenciatura && !p.maestria) f.push('formación'); if (!p.numMaestro) f.push('número de maestro'); if (!p.areas) f.push('áreas');
     if (!f.length) continue;
     if (usados.has(id) || !p.telefono && !p.correo) out.profes.push({ id, p, f, activo:usados.has(id) }); else out.profesOtros++;
   }
@@ -2275,7 +2275,7 @@ function perKey(a) {
 const otrosProg = (id, a) => ((D.persona || {})[perKey(a)] || []).filter(o => o !== id && S.alumnos[o]);
 const pctTxt = v => v == null ? '<span class="muted">—</span>' : `<span style="color:${v >= 80 ? 'var(--ok)' : v >= 60 ? 'var(--warn)' : 'var(--crit)'};font-weight:600">${v}%</span>`;
 const gensConAlumnos = () => D.gens.filter(x => (D.alByGen[x.id] || []).length).sort((a, b) => (b.sc.inicio || '').localeCompare(a.sc.inicio || ''));
-const COB_ST = ['Activo','En lanzamiento','En planeación'];
+const COB_ST = ['Activo','En lanzamiento'];
 const enCobranza = gid => COB_ST.includes((D.byId[gid] || {}).st);
 function grupoSel(id, val, todos, soloVivos) {
   const gs = gensConAlumnos(); const act = gs.filter(x => (soloVivos ? COB_ST : ['Activo','En lanzamiento']).includes(x.st)), otros = soloVivos ? [] : gs.filter(x => !act.includes(x));
@@ -2356,13 +2356,13 @@ function vAlumno(id) {
     ${fld('Correo', `<input class="in" type="email" value="${esc(a.correo || '')}" ${b('correo')}>`)}
     ${fld('Empresa', `<input class="in" value="${esc(a.empresa || '')}" ${b('empresa')}>`)}
     ${fld('Puesto / área', `<input class="in" value="${esc(a.puesto || '')}" ${b('puesto')}>`)}
-    ${fld('Grupo', sel(gensConAlumnos().concat(D.gens.filter(g => !(D.alByGen[g.id] || []).length && ['Activo','En lanzamiento','En planeación'].includes(g.st))).map(g => [g.id, g.label]), a.generacionId, b('generacionId', 'opt'), false))}
+    ${fld('Grupo', sel(gensConAlumnos().concat(D.gens.filter(g => !(D.alByGen[g.id] || []).length && ['Activo','En lanzamiento'].includes(g.st))).map(g => [g.id, g.label]), a.generacionId, b('generacionId', 'opt'), false))}
     ${fld('Estatus', sel(['Activo','Baja'], a.estatus || 'Activo', b('estatus'), false))}
     ${fld('Notas', `<textarea class="in" ${b('notas')}>${esc(a.notas || '')}</textarea>`, true)}
   </div></section>
   ${(() => { const otros = otrosProg(id, a).map(o => [o, S.alumnos[o]]).sort((p, q) => ((D.byId[q[1].generacionId] || {}).sc?.inicio || '').localeCompare((D.byId[p[1].generacionId] || {}).sc?.inicio || ''));
     const ya = new Set([a.generacionId, ...otros.map(([, o]) => o.generacionId)]);
-    const disp = D.gens.filter(g => !ya.has(g.id) && ['Activo','En lanzamiento','En planeación','En desarrollo'].includes(g.st)).sort((p, q) => (p.sc.inicio || '9').localeCompare(q.sc.inicio || '9'));
+    const disp = D.gens.filter(g => !ya.has(g.id) && ['Activo','En lanzamiento','En desarrollo'].includes(g.st)).sort((p, q) => (p.sc.inicio || '9').localeCompare(q.sc.inicio || '9'));
     return `<section class="card pad sec"><div class="sec-h"><h2>Programas de esta persona</h2><span class="small muted">${otros.length + 1}</span></div>
     <div class="list"><div class="li"><div style="flex:1"><b>${esc(genLabel(a.generacionId))}</b> <span class="small muted">· esta ficha</span></div>${verCob ? pill(c.estado, COB_CLS[c.estado]) : ''}</div>
     ${otros.map(([o, oa]) => { const oc = cobro(oa); return `<a class="li" href="#a-${o}"><div style="flex:1">${esc(genLabel(oa.generacionId))}${oa.estatus === 'Baja' ? ' ' + pill('Baja', 's-pausa') : ''}</div>${verCob ? pill(oc.estado, COB_CLS[oc.estado]) : ''}</a>`; }).join('')}</div>
@@ -2395,7 +2395,6 @@ function vAlumno(id) {
 }
 
 // ----- Importar desde Excel -----
-const IMP_MAP = { 'Habilidades_Gerenciales_II':'g2510-habil','MKT_Digital_IV':'g2510-mkt','Nutricion_Deportiva_II':'g2510-nutri','Abordaje_Clínico':'g2511-salud','Amparo':'g25-amparo','Curso_Plan_de_Negocios':'g2601-modfin','Curso_Movilidad_Urbana':'g2601-movil','Ventas_III':'g2601-ventas','MKT_Digital_V':'g2601-mkt','Habilidades_Gerenciales_III':'g2601-habil','Admon_Negocios':'g2602-admon','Curso_Modelos_II':'g2604-modfin','Código_Procedimientos':'g2604-codigo','Neuropsicología':'g2604-neuro','Admon_Clínicas':'g2604-clinicas','Diseño_Gráfico':'g2605-diseno','Alta_Dirección_III':'g2604-alta','MKT_Digital_VI':'g2605-mktcert','Ventas_IV':'g2605-ventascert','Habilidades_Gerenciales_IV':'g2606-habil','MKT_Digital_Online':'g2606-mktonline','Curso_Modelos_III':'g2607-modfin','Curso_Análisis_territorial':'g2026-territorial','Admón_Clínicas_II':'gcat-09','Abordaje_Clínico_II':'gcat-10','Nutrición_Deportiva_III':'g2610-nutri','Neuropsicología_II':'gcat-08','Alta_Dirección_IV':'gcat-01' };
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48);
 function xdate(v) {
   if (v instanceof Date && !isNaN(v)) return `${v.getFullYear()}-${pad(v.getMonth() + 1)}-${pad(v.getDate())}`;
@@ -2405,8 +2404,14 @@ function xdate(v) {
 }
 const xnum = v => { if (typeof v === 'number') return v; const t = String(v || '').replace(/[^\d.]/g, ''); return t ? Number(t) : null; };
 const xtxt = v => { const t = v == null ? '' : String(v).trim(); return t === '-' ? '' : t; };
+// adivina el grupo por el nombre de la hoja (p. ej. «Alta_Direccion_2026» → Alta Dirección activa o por iniciar)
+function grupoDeHoja(hoja) {
+  const pal = t => norm(t).replace(/\bmkt\b/g, 'marketing').split(/[^a-z0-9]+/).filter(w => w.length > 3 && !['diplomado','curso','generacion'].includes(w));
+  const h = new Set(pal(hoja)); if (!h.size) return '';
+  const cand = D.gens.filter(x => ['Activo','En lanzamiento','En desarrollo'].includes(x.st)).map(x => ({ x, n:pal(x.nombre).filter(w => h.has(w)).length })).filter(c => c.n).sort((a, b) => b.n - a.n || (a.x.sc.inicio || '9').localeCompare(b.x.sc.inicio || '9'));
+  return cand.length ? cand[0].x.id : '';
+}
 function parseLibro(wb) {
-  const CURSO = new Set(['g2601-modfin','g2601-movil','g2604-modfin','g2607-modfin','g2026-territorial']);
   const hojas = [];
   for (const nombre of wb.SheetNames) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[nombre], { header:1, raw:true, defval:null });
@@ -2422,7 +2427,8 @@ function parseLibro(wb) {
       al.push({ nombre:nom, apellidos:xtxt(g('Apellido')), telefono:xtxt(g('Teléfono')), correo:xtxt(g('Correo-e')).toLowerCase(), empresa:xtxt(g('Empresa')), puesto:xtxt(g('Área')), factura:/^s/i.test(xtxt(g('Factura'))), facturasEmitidas:xtxt(g('Facturas')), metodo:xtxt(g('Referencia')), pagos });
     }
     const key = nombre.trim();
-    hojas.push({ hoja:key, alumnos:al, gen: IMP_MAP[key] && D.byId[IMP_MAP[key]] ? IMP_MAP[key] : '', curso: CURSO.has(IMP_MAP[key]) });
+    const gen = grupoDeHoja(key);
+    hojas.push({ hoja:key, alumnos:al, gen, curso: !!gen && (D.byId[gen].p || {}).tipo === 'Curso' });
   }
   // datos fiscales
   const fis = []; const fh = wb.SheetNames.find(n => /factura/i.test(n));
@@ -2454,8 +2460,7 @@ function vImport() {
 }
 async function importar() {
   const P = ui.impData; const msg = $('#imp-msg'); const docs = {};
-  const CURSO = new Set(['g2601-modfin','g2601-movil','g2604-modfin','g2607-modfin','g2026-territorial']);
-  for (const h of P.hojas) { if (!h.gen) continue; const curso = CURSO.has(h.gen) || (D.byId[h.gen]?.p.tipo === 'Curso');
+  for (const h of P.hojas) { if (!h.gen) continue; const curso = D.byId[h.gen]?.p.tipo === 'Curso';
     for (const a of h.alumnos) {
       const id = `al-${h.gen}-${slug(a.nombre + ' ' + a.apellidos)}`; const prev = S.alumnos[id] ? strip(S.alumnos[id]) : null;
       const plan = planDe(a.pagos, curso);
@@ -2533,7 +2538,7 @@ function vAsistencia() {
     ${als.map(([id, a]) => { const s = asisDe(gid, id); return `<tr><td><a href="#a-${id}">${esc(nombreAl(a))}</a></td>${todas.map(f => { const e0 = (((D.asisByGen[gid] || {})[f] || {})[id] || {}).estado, e = e0 && asE(e0); return `<td class="num" style="text-align:center">${e ? `<span class="pill ${ASIS[e][1]}" style="padding:1px 6px" title="${ASIS[e][0]}">${asCorto(e)}</span>` : (D.asisByGen[gid] || {})[f] ? '<span class="pill a-urg" style="padding:1px 6px">F</span>' : '<span class="muted">·</span>'}</td>`; }).join('')}<td class="num">${pctTxt(s.pct)}</td></tr>`; }).join('')}
   </tbody></table></div>` : `
   <section class="card pad sec"><div class="sec-h"><div><h2>${esc(x.nombre)} ${genB(x)}</h2><div class="small muted">${fdw(fecha)} ${fecha.slice(0, 4)}${mod ? ` · Módulo ${mod.idx + 1}${mod.nombre ? ': ' + esc(mod.nombre) : ''}${mod.profesorId ? ' · ' + esc(profName(mod.profesorId)) : ''}` : ''}${x.g.horario ? ' · ' + esc(x.g.horario) : ''}</div></div>
-    <div class="tools">${ed ? `<button class="btn w" data-act="as-todos" data-g="${gid}" data-f="${fecha}">Todos con asistencia</button><button class="btn pri w" data-act="as-qr" data-g="${gid}" data-f="${fecha}">Mostrar QR</button>` : ''}</div></div>
+    <div class="tools">${ed ? `<button class="btn w" data-act="as-todos" data-g="${gid}" data-f="${fecha}">Todos con asistencia</button>${fecha === TODAY ? `<button class="btn pri w" data-act="as-qr" data-g="${gid}" data-f="${fecha}">Mostrar QR</button>` : ''}` : ''}</div></div>
     <div class="meta"><span><b>${cuenta('P')}</b> asistencias</span><span><b>${cuenta('F')}</b> faltas</span>${cuenta('N') ? `<span><b>${cuenta('N')}</b> no inscritos</span>` : ''}<span class="muted">${sinMarca} sin marcar</span></div>
     <div class="list">${als.map(([id, a]) => { const m = marcas[id] || {}; return `<div class="li asrow"><div style="flex:1;min-width:0"><a href="#a-${id}"><b>${esc(nombreAl(a))}</b></a>${m.via === 'QR' ? `<span class="small muted"> · QR ${esc(m.hora || '')}</span>` : ''}</div>
       <div class="asbtns">${Object.entries(ASIS).map(([k, [t, c]]) => `<button class="asb ${m.estado && asE(m.estado) === k ? 'on ' + c : ''} w" data-act="as-set" data-g="${gid}" data-f="${fecha}" data-a="${id}" data-v="${k}" aria-label="${t}" ${ed ? '' : 'disabled'}>${t}</button>`).join('')}</div></div>`; }).join('') || '<div class="empty">Este grupo no tiene alumnos activos.</div>'}</div>
@@ -2541,14 +2546,18 @@ function vAsistencia() {
   </section>`}
   ${ui.qr ? vQR() : ''}`;
 }
+let qrTick = null;
+const qrVentana = () => Math.floor(Date.now() / 30000);
+async function qrCodigo() { const q = ui.qr; if (!q) return; const w = qrVentana(); if (q.w === w && q.c) return false; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(q.secreto + ':' + w)); q.c = Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('').slice(0, 10); q.w = w; return true; }
+async function qrRefrescar() { if (!ui.qr || !document.querySelector('.qr-over')) { clearInterval(qrTick); return; } if (await qrCodigo()) { const el = document.querySelector('.qr-over'); const t = document.createElement('div'); t.innerHTML = vQR(); el.replaceWith(t.firstElementChild); } }
 function vQR() {
-  const q = ui.qr; const url = `${location.origin}${location.pathname}?qr=${q.token}`;
+  const q = ui.qr; const url = `${location.origin}${location.pathname}?qr=${q.token}&c=${q.c || ''}`;
   const marc = Object.values(((D.asisByGen[q.genId] || {})[q.fecha]) || {}).filter(m => m.via === 'QR').length;
   let svg = ''; try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); svg = qr.createSvgTag({ cellSize:8, margin:2, scalable:true }); } catch (e) { svg = '<div class="empty">No se pudo dibujar el QR; comparte la liga de abajo.</div>'; }
   return `<div class="qr-over" role="dialog" aria-label="QR de asistencia"><div class="qr-card"><div class="sec-h"><h2>${esc(genLabel(q.genId))}</h2><button class="btn ghost" data-act="qr-close">Cerrar</button></div>
-    <div class="small muted">${fdw(q.fecha)} · válido hasta las ${new Date(q.expira).toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' })}</div>
-    <div class="qr-img">${svg}</div><p style="text-align:center;margin:0">Escanea con la cámara de tu celular y escribe tu correo o teléfono.</p>
-    <div class="small" style="word-break:break-all;text-align:center"><span class="muted">${esc(url)}</span></div>
+    <div class="small muted">${fdw(q.fecha)} · funciona de ${new Date(q.desde).toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' })} a ${new Date(q.hasta).toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' })} · el código cambia cada 30 segundos</div>
+    <div class="qr-img">${svg}</div><p style="text-align:center;margin:0">Escanea con la cámara de tu celular y escribe tu matrícula, correo o teléfono.</p>
+    <div class="small muted" style="text-align:center">Una foto del QR no sirve después de unos minutos: hay que escanearlo aquí en el salón.</div>
     <div style="text-align:center;font-size:18px"><b>${marc}</b> registrados por QR</div></div></div>`;
 }
 async function setAsis(gid, fecha, aid, estado, via) {
@@ -2563,21 +2572,21 @@ async function setAsis(gid, fecha, aid, estado, via) {
 async function vEquipoLoad() { if (!user || !user.equipo) return; ui.eq = await user.equipo(); render(); }
 function vEquipo() {
   if (!ui.eq) { vEquipoLoad(); return '<div class="head"><div><h1>Equipo</h1></div></div><div class="loading">Cargando…</div>'; }
-  const R = { admin:'Administrador (todo + equipo)', coordinacion:'Coordinación (todo)', cobranza:'Cobranza (alumnos y cobranza)', asistencia:'Asistencia (lista, QR y calendario)', lectura:'Visualización (ve todo, no edita)' };
+  const R = { pendiente:'Sin permisos (pendiente)', admin:'Administrador (todo + equipo)', coordinacion:'Coordinación (todo)', cobranza:'Cobranza (alumnos y cobranza)', asistencia:'Asistencia (lista, QR y calendario)', lectura:'Visualización (ve todo, no edita)' };
   const esAdm = ROL === 'admin' && user.adminUsuarios;
   const passRow = p => `<tr class="eq-pass"><td colspan="5"><div class="tools"><span class="small"><b>Nueva contraseña para ${esc(p.nombre || p.email)}</b></span><input class="in" id="eqp-in" value="${esc(ui.eqPassVal || '')}" style="width:200px;font-family:ui-monospace,monospace" autocomplete="off" aria-label="Nueva contraseña"><button class="btn sm" data-act="eq-gen">Generar</button><button class="btn sm pri" data-act="eq-pass-ok" data-id="${p.id}">Guardar</button><button class="btn sm ghost" data-act="eq-pass-x">Cancelar</button><span class="small muted">Mínimo 8 caracteres. Cópiala y pásasela por WhatsApp; luego la puede cambiar.</span></div></td></tr>`;
   const nuevo = !ui.eqNew ? '' : `<section class="card pad sec"><h2>Agregar persona</h2><div class="form" style="margin-top:10px">
     <div class="f"><label for="eqn-nom">Nombre</label><input class="in" id="eqn-nom"></div>
     <div class="f"><label for="eqn-mail">Correo</label><input class="in" id="eqn-mail" type="email" autocomplete="off"></div>
-    <div class="f"><label for="eqn-rol">Rol</label><select class="in" id="eqn-rol">${Object.entries(R).filter(([k]) => k !== 'admin').map(([k, v]) => `<option value="${k}" ${k === 'lectura' ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+    <div class="f"><label for="eqn-rol">Rol</label><select class="in" id="eqn-rol">${Object.entries(R).filter(([k]) => k !== 'admin' && k !== 'pendiente').map(([k, v]) => `<option value="${k}" ${k === 'lectura' ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
     <div class="f"><label for="eqp-in">Contraseña</label><div class="tools" style="flex-wrap:nowrap"><input class="in" id="eqp-in" value="${esc(ui.eqPassVal || '')}" style="font-family:ui-monospace,monospace" autocomplete="off"><button class="btn sm" data-act="eq-gen">Generar</button></div></div>
   </div><div class="tools" style="margin-top:12px"><button class="btn pri" data-act="eq-new-ok">Crear cuenta</button><button class="btn ghost" data-act="eq-new-x">Cancelar</button><span class="small muted">La cuenta queda lista para entrar, sin correo de confirmación.</span></div></section>`;
-  return `<div class="head"><div><h1>Equipo</h1><p>Quién entra a la app y qué puede ver.</p></div>${esAdm ? '<div class="tools"><button class="btn pri w" data-act="eq-new">+ Agregar persona</button></div>' : ''}</div>
+  return `<div class="head"><div><h1>Equipo</h1><p>Quién entra a la app y qué puede ver.</p></div>${esAdm ? '<div class="tools"><button class="btn w" data-act="respaldo" title="Copia completa de la base de datos (se hace sola todos los días y se guardan 30 días)">Descargar respaldo</button><button class="btn pri w" data-act="eq-new">+ Agregar persona</button></div>' : ''}</div>
   ${nuevo}
   <div class="card tbl-w"><table><thead><tr><th>Persona</th><th>Correo</th><th>Rol</th><th>Programas que puede ver</th>${esAdm ? '<th></th>' : ''}</tr></thead><tbody>
     ${ui.eq.map(p => `<tr><td><b>${esc(p.nombre || '')}</b>${p.id === myId ? ' <span class="muted small">(tú)</span>' : ''}</td><td class="small">${esc(p.email || '')}</td><td>${sel(Object.entries(R), p.rol, `data-rol="${p.id}" ${p.id === myId ? 'disabled' : ''}`, false)}</td><td>${alcCell(p)}</td>${esAdm ? `<td><button class="btn sm" data-act="eq-pass" data-id="${p.id}" style="white-space:nowrap">Cambiar contraseña</button></td>` : ''}</tr>${ui.eqPass === p.id ? passRow(p) : ''}`).join('')}
   </tbody></table></div>
-  <div class="note small"><b>Administrador:</b> ve y edita todo y asigna roles. <b>Coordinación:</b> ve y edita todo. <b>Cobranza:</b> solo Alumnos, Cobranza y Pendientes. <b>Asistencia:</b> pasa lista, muestra el QR y consulta el calendario. <b>Programas que puede ver:</b> si eliges uno o varios, esa persona solo ve esas generaciones (sus alumnos, asistencia y calendario); vacío = todos.</div>`;
+  <div class="note small"><b>Administrador:</b> ve y edita todo y asigna roles. <b>Coordinación:</b> ve y edita todo. <b>Cobranza:</b> solo Alumnos, Cobranza y Pendientes. <b>Asistencia:</b> pasa lista, muestra el QR y consulta el calendario. <b>Sin permisos:</b> quien entra por primera vez sin que lo hayas dado de alta aquí no ve nada hasta que le asignes un rol. <b>Programas que puede ver:</b> si eliges uno o varios, esa persona solo ve esas generaciones (sus alumnos, asistencia y calendario); vacío = todos.</div>`;
 }
 function genPass() { const L = 'abcdefghjkmnpqrstuvwxyz', N = '23456789'; const r = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }; let w = ''; for (let i = 0; i < 5; i++) w += L[r(L.length)]; let d = ''; for (let i = 0; i < 4; i++) d += N[r(N.length)]; return 'Ibero-' + w + d; }
 function copiar(t) { try { navigator.clipboard && navigator.clipboard.writeText(t).catch(() => {}); } catch {} }
@@ -2698,7 +2707,7 @@ document.addEventListener('click', async e => {
   else if (act === 'cal') { const d = Number(a.dataset.d); if (!d) { ui.calMes = TODAY.slice(0, 7); ui.calSel = TODAY; } else { const [y, m] = ui.calMes.split('-').map(Number); const n = new Date(y, m - 1 + d, 1); ui.calMes = `${n.getFullYear()}-${pad(n.getMonth() + 1)}`; } render(); }
   else if (act === 'add-inh') { const a1 = $('#ih-a').value; if (!a1) { toast('Indica la fecha'); return; } const lista = clone(S.inh.lista || []); lista.push({ desde:a1, hasta:$('#ih-b').value || a1, motivo:$('#ih-m').value || 'Día inhábil', tipo:$('#ih-t').value }); saveInh(lista); }
   else if (act === 'del-inh') { if (!arm(a)) return; const lista = clone(S.inh.lista || []); lista.splice(Number(a.dataset.i), 1); saveInh(lista); }
-  else if (act === 'new-prof') { const nid = uid('p'); await save('profesores', nid, { nombre:'Nuevo profesor', telefono:'', correo:'', licenciatura:'', maestria:'', doctorado:'', areas:'', experiencia:'', notas:'' }, 'Profesor creado'); go('p-' + nid); }
+  else if (act === 'new-prof') { const nid = uid('p'); await save('profesores', nid, { nombre:'Nuevo profesor', numMaestro:'', telefono:'', correo:'', licenciatura:'', maestria:'', doctorado:'', areas:'', experiencia:'', notas:'' }, 'Profesor creado'); go('p-' + nid); }
   else if (act === 'new-prog') { const nid = uid('pr'); await save('programas', nid, { nombre:'Nuevo programa', tipo:'Diplomado', area:'', oferta:'En diseño', notas:'' }, 'Programa creado'); go('pr-' + nid); }
   else if (act === 'new-org') { const nid = uid('o'); await save('organizaciones', nid, { nombre:'Nueva organización', tipo:'Empresa', sector:'', programas:[], todos:false, prioridad:'Media', etapa:'Prospecto', contacto:'', puesto:'', correo:'', telefono:'', responsable:'', notas:'' }, 'Organización creada'); go('o-' + nid); }
   else if (act === 'org-prog') { const o = strip(S.orgs[id]); const s = new Set(o.programas || []); s.has(a.dataset.p) ? s.delete(a.dataset.p) : s.add(a.dataset.p); o.programas = [...s]; save('organizaciones', id, o, 'Guardado'); }
@@ -2745,8 +2754,16 @@ document.addEventListener('click', async e => {
   else if (act === 'as-conc') { ui.asConc = a.dataset.v; render(); }
   else if (act === 'as-set') { const { g, f, v } = a.dataset; const cur = (S.asist[`${g}__${f}__${a.dataset.a}`] || {}).estado; setAsis(g, f, a.dataset.a, cur === v ? 'F' : v); }
   else if (act === 'as-todos') { const { g, f } = a.dataset; for (const [aid, al] of (D.alByGen[g] || [])) if (al.estatus !== 'Baja' && !S.asist[`${g}__${f}__${aid}`]) await setAsis(g, f, aid, 'P'); toast('Lista marcada'); }
-  else if (act === 'as-qr') { const { g, f } = a.dataset; const token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); const expira = new Date(Date.now() + 6 * 36e5).toISOString(); try { await db.collection('qr').doc(token).set({ genId:g, fecha:f, expira, creadoPor:myId || null }); ui.qr = { token, genId:g, fecha:f, expira }; render(); } catch (err) { toast('No se pudo generar el QR'); } }
-  else if (act === 'qr-close') { ui.qr = null; render(); }
+  else if (act === 'as-qr') { const { g, f } = a.dataset; if (f !== TODAY) { toast('El QR solo se puede mostrar el día de la clase'); return; }
+    const hexr = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
+    const token = hexr(12), secreto = hexr(16); const rg = rangoHora(horarioDe((D.byId[g] || {}).g || {}, f));
+    const at = h => { const d = pd(f); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + h * 36e5); };
+    const desde = rg ? at(rg[0] - 0.75) : new Date(), hasta = rg ? at(rg[1] + 0.5) : new Date(Date.now() + 4 * 36e5);
+    if (Date.now() > hasta.getTime()) { toast('La clase de hoy ya terminó: pasa lista a mano'); return; }
+    try { await db.collection('qr').doc(token).set({ genId:g, fecha:f, secreto, desde:desde.toISOString(), hasta:hasta.toISOString(), expira:hasta.toISOString(), creadoPor:myId || null });
+      ui.qr = { token, secreto, genId:g, fecha:f, desde:desde.toISOString(), hasta:hasta.toISOString() }; await qrCodigo(); render(); clearInterval(qrTick); qrTick = setInterval(qrRefrescar, 3000); } catch (err) { toast('No se pudo generar el QR'); } }
+  else if (act === 'qr-close') { ui.qr = null; clearInterval(qrTick); render(); }
+  else if (act === 'respaldo') { try { const r0 = await user.respaldo(); if (!r0) { toast('Todavía no hay respaldos'); return; } await (await window.claude.use('downloads')).save({ filename:`Respaldo EduCon ${r0.creado.slice(0, 10)}.json`, data:new Blob([JSON.stringify(r0.datos)], { type:'application/json' }) }); toast(`Respaldo del ${fd(r0.creado.slice(0, 10))} descargado (${r0.filas} registros)`); } catch (err) { toast('No se pudo descargar el respaldo'); } }
   else if (act === 'dl-para') { ui.dlPara = a.dataset.v; render(); }
   else if (act === 'colab-del') { const g = strip(S.gens[a.dataset.id]); g.colabs = (g.colabs || []).filter(o => o !== a.dataset.o); save('generaciones', a.dataset.id, g, 'Colaborador quitado'); }
   else if (act === 'colab-new') { const n = ($('#colab-new') || {}).value?.trim(); if (!n) { toast('Escribe el nombre del colaborador'); return; } const ex = Object.entries(S.orgs).find(([, o]) => norm(o.nombre) === norm(n)); let oid = ex ? ex[0] : uid('o');
@@ -2885,6 +2902,7 @@ async function start() {
   user = await (window.claude?.use?.('user') ?? Promise.resolve(null)).catch(() => null);
   if (!db) { clearTimeout(timer); $('#view').innerHTML = '<div class="empty">Inicia sesión en Claude para ver y editar la información de EduCon.</div>'; setSync(false, 'Sin acceso'); return; }
   if (user) { myId = await user.id(); const c = await user.can('data.write'); if (c === false) canWrite = false; if (user.rol) ROL = await user.rol(); if (ROL === 'lectura') canWrite = false; }
+  if (ROL === 'pendiente') { clearTimeout(timer); $('#nav').innerHTML = ''; $('#view').innerHTML = '<div class="empty"><h2>Tu cuenta todavía no tiene permisos</h2><p>Pide a quien administra la app que te asigne un rol en la sección Equipo. Cuando lo haga, recarga esta página.</p></div>'; setSync(false, 'Sin permisos'); return; }
   const sub = (col, key) => db.collection(col).onSnapshot(snap => {
     const o = {}; snap.docs.forEach(d => o[d.id] = d.data()); S[key] = o; S.loaded.add(col);
     if (S.loaded.has('generaciones')) { clearTimeout(timer); setSync(true, 'Conectado · en vivo'); }
@@ -2898,6 +2916,9 @@ async function start() {
   if (canWrite && ['admin','coordinacion'].includes(ROL)) sub('ics', 'ics');
 }
 start();
+// la fecha de «hoy» se actualiza sola si la app se queda abierta de un día a otro
+function revisarHoy() { const t = ds(new Date()); if (t !== TODAY) { TODAY = t; render(); } }
+setInterval(revisarHoy, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarHoy(); });
 })();
 </script>
 </body></html>

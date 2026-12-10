@@ -2,48 +2,44 @@
 
 **Liga de la app:** https://educon-iberotj.github.io
 
-App de Educación Continua de IBERO Tijuana: diplomados, calendario, profesores, catálogo y precios, vinculación empresarial, pendientes del equipo y datos por completar.
+App de Educación Continua de IBERO Tijuana: clases del día, diplomados y sus generaciones, calendario, profesores, catálogo y precios, alumnos, cobranza, asistencia y pendientes del equipo.
 
-- **Página:** `index.html` (un solo archivo, publicado con GitHub Pages).
-- **Datos y acceso:** Supabase (base de datos, inicio de sesión por correo y cambios en vivo).
-
-## Puesta en marcha (una sola vez)
-
-1. **Supabase → SQL Editor:** corre `supabase/1_estructura.sql` y después `supabase/2_datos.sql`.
-2. **Supabase → Authentication → Sign In / Providers → Email:** desactiva «Allow new users to sign up», para que solo entre gente invitada.
-3. **Supabase → Authentication → URL Configuration:** en *Site URL* y *Redirect URLs* pon la liga de GitHub Pages (`https://educon-iberotj.github.io/`).
-4. **GitHub → Settings → Pages:** *Deploy from a branch*, rama `main`, carpeta `/ (root)`.
+- **Página:** `index.html` (un solo archivo, publicado con GitHub Pages cada vez que se sube un cambio a `main`).
+- **Calendario para alumnos:** `calendario.html` es la página que abren al escanear el QR del calendario impreso; ahí agregan sus fechas al celular.
+- **Datos y acceso:** Supabase (base de datos, inicio de sesión y cambios en vivo). La base ya está montada; los archivos de `supabase/` son el registro de cómo se armó, no hay que volver a correrlos.
 
 ## Dar acceso a alguien
 
-Supabase → Authentication → Users → **Add user → Create new user** → su correo y una contraseña temporal, con **Auto Confirm User** marcado. Pásale la liga de la app y su contraseña; ya dentro puede cambiarla dando clic a su nombre en el menú. Para quitarle el acceso, borra su usuario.
+En la app: **Equipo → + Agregar persona** (solo administradores). Se elige su rol y se le pasa la liga con su contraseña; ya dentro puede cambiarla dando clic a su nombre en el menú.
 
-(No se usan ligas por correo: los correos institucionales de Microsoft «gastan» la liga al revisarla, y Supabase gratis solo manda unos pocos correos por hora.)
+Si alguien se crea desde Supabase directamente, entra **sin permisos** hasta que un administrador le asigne un rol en Equipo.
 
 ## Roles
 
-Se asignan en la sección **Equipo** de la app (solo administradores):
-
-- **Administrador:** todo, y asigna roles.
-- **Coordinación:** todo, menos asignar roles. Es el rol de quien entra por primera vez.
+- **Administrador:** todo, asigna roles y descarga respaldos.
+- **Coordinación:** todo, menos asignar roles.
 - **Cobranza:** Alumnos, Cobranza y Pendientes.
-- **Asistencia:** pasa lista, muestra el QR y ve Alumnos (sin datos de pago).
+- **Asistencia:** clases de hoy, pasar lista, QR y calendario. Solo ve nombre y matrícula de los alumnos (no pagos ni datos fiscales).
+- **Visualización:** ve todo, no edita.
+- **Sin permisos:** no ve nada hasta que le asignen rol.
 
-La regla se aplica en la base de datos (`supabase/4_roles_asistencia.sql`), no solo en la pantalla.
+Las reglas se aplican en la base de datos, no solo en la pantalla.
 
 ## Asistencia por QR
 
-En Asistencia → «Mostrar QR». El código vale 6 horas. El alumno lo escanea, escribe el correo o teléfono con el que se inscribió y queda como presente. Los alumnos no necesitan cuenta.
+En Asistencia (o en Hoy) → «Mostrar QR», solo el día de la clase. El código cambia cada 30 segundos y solo funciona desde 45 minutos antes hasta 30 minutos después del horario de la clase, así que una foto del QR mandada por WhatsApp no sirve. El alumno lo escanea y escribe su matrícula, correo o teléfono. Los alumnos no necesitan cuenta.
+
+Si alguien se unió después de iniciado el grupo, en las sesiones anteriores se le marca **No inscrito**: no cuentan ni como asistencia ni como falta.
 
 ## Alumnos y pagos
 
-Se cargan desde el Excel de Control de pagos con **Alumnos → Importar desde Excel**. Los datos de alumnos nunca se suben a este repositorio.
+Se cargan desde el Excel de Control de pagos con **Alumnos → Importar desde Excel**; la app sugiere el grupo de cada hoja por su nombre. Los datos de alumnos nunca se suben a este repositorio.
 
-## Seguimiento de cada alumno
+## Respaldos
 
-En Alumnos, la columna **Seguimiento** muestra en qué paso va cada quien: **Pago** (se marca solo cuando Cobranza registra un pago), **Factura** (la lleva Cobranza: por enviar formulario, formulario enviado, emitida), **Brightspace** (cuando Sistemas regresa los accesos) y **Accesos** (cuando se le mandan al alumno). Con el filtro de etapa puedes ver, por ejemplo, quién ya pagó y falta en Brightspace, copiar la lista para Sistemas y marcarlos todos de una vez.
+La base de datos se respalda sola todos los días y se guardan los últimos 30 días. Un administrador puede descargar el más reciente en **Equipo → Descargar respaldo**.
 
 ## Seguridad
 
-- La llave que va en `index.html` es la **anon / public**: está hecha para ir en la página. Los datos solo se pueden leer o cambiar con sesión iniciada (reglas en `1_estructura.sql`).
+- La llave que va en `index.html` es la **publishable / anon**: está hecha para ir en la página. Los datos solo se pueden leer o cambiar con sesión iniciada.
 - La llave **service_role** nunca se pone en este repositorio.

@@ -1,0 +1,9 @@
+-- EduCon IBERO Tijuana · dic 2026 · YA APLICADO en Supabase (registro, no volver a correr)
+-- 1) Usuarios nuevos entran con rol 'pendiente' (sin permisos) hasta que un admin les asigne rol.
+-- 2) El rol 'asistencia' ya no lee la colección 'alumnos' completa; usa alumnos_basicos()
+--    (nombre, apellidos, matrícula, grupo y estatus).
+-- 3) registrar_asistencia_qr(p_token, p_codigo, p_dato): el QR lleva un código que cambia cada 30 s
+--    (sha256(secreto:ventana), se aceptan ~3 min) y solo vale entre qr.desde y qr.hasta (horario de la clase).
+-- 4) Respaldo diario con pg_cron (10:00 UTC) en la tabla 'respaldos'; se guardan 30 días; solo admin los lee.
+-- El texto completo está en las migraciones del proyecto: Supabase → Database → Migrations
+-- («seguridad_roles_qr_respaldos»).
