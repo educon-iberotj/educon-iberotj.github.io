@@ -416,6 +416,13 @@ input[type=search]{width:240px;max-width:100%}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;font-size:13.5px;cursor:pointer;font-weight:600;color:var(--fg2)}
 .chip.on{background:var(--rojo);border-color:var(--rojo);color:#fff}
 .chip:disabled{cursor:default}
+.hoy-g{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start} @media (max-width:900px){.hoy-g{grid-template-columns:1fr}}
+.hoy-l{display:grid;gap:12px} .hoy-g .sec{margin-top:20px} .hoy-c{border-left:6px solid var(--pc);display:flex;flex-direction:column;gap:10px}
+.hoy-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start} .hoy-hr{font-weight:700;font-size:17px;white-space:nowrap}
+.hoy-d{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px} .hoy-d dt{color:var(--fg3)} .hoy-d dd{margin:0}
+.gtabs{margin:4px 0 16px;border-bottom:1px solid var(--line);display:flex;gap:2px;flex-wrap:wrap} .gtabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:600;color:var(--fg2);cursor:pointer;font-size:15px}
+.gtabs button.on{color:var(--fg);border-bottom-color:var(--rojo)} .gtabs em{font-style:normal;color:var(--fg3);font-weight:500;margin-left:4px}
+.docs-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px} .docs-g .card{display:flex;flex-direction:column;gap:8px}
 .trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
 .gridal{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)!important}
 .gridal .ptbl .in{padding:5px 7px}
@@ -1135,21 +1142,22 @@ function readVal(el) {
 
 // ---------- navegación ----------
 const NAV = [
+  ['hoy','Hoy','<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],
   ['tablero','Tablero','<path d="M4 13h6V4H4zm10 7h6V11h-6zM4 20h6v-4H4zm10-11h6V4h-6z"/>'],
   ['calendario','Calendario','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>'],
   ['diplomados','Diplomados','<path d="M3 7l9-4 9 4-9 4zM7 9.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3V9.5"/>'],
-  ['descargas','Calendarios PDF','<path d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M14 3v5h5M12 11v6m-3-3l3 3 3-3"/>'],
-  ['vinculacion','Vinculación','<path d="M3 21h18M5 21V5a1 1 0 011-1h8a1 1 0 011 1v16M15 9h3a1 1 0 011 1v11M8 8h1m3 0h0M8 12h1m3 0h0M8 16h1m3 0h0"/>'],
+  ['alumnos','Alumnos','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 4.5a3.5 3.5 0 010 7M18 15c2 .6 3.2 2.3 3.5 5"/>'],
+  ['asistencia','Asistencia','<rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9zM8.5 13l2.5 2.5 4.5-5"/>'],
+  ['cobranza','Cobranza','<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 15h4"/>'],
   ['profesores','Profesores','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'],
   ['programas','Catálogo','<path d="M4 5h16M4 12h16M4 19h10"/>'],
-  ['alumnos','Alumnos','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 4.5a3.5 3.5 0 010 7M18 15c2 .6 3.2 2.3 3.5 5"/>'],
-  ['cobranza','Cobranza','<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 15h4"/>'],
-  ['asistencia','Asistencia','<rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9zM8.5 13l2.5 2.5 4.5-5"/>'],
+  ['descargas','Calendarios PDF','<path d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M14 3v5h5M12 11v6m-3-3l3 3 3-3"/>'],
   ['pendientes','Pendientes','<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/>'],
   ['faltantes','Por completar','<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v.01"/>'],
+  ['vinculacion','Vinculación','<path d="M3 21h18M5 21V5a1 1 0 011-1h8a1 1 0 011 1v16M15 9h3a1 1 0 011 1v11M8 8h1m3 0h0M8 12h1m3 0h0M8 16h1m3 0h0"/>'],
   ['equipo','Equipo','<path d="M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'],
 ];
-function route() { const h = (location.hash || '#tablero').slice(1); return h || 'tablero'; }
+function route() { const h = (location.hash || '#hoy').slice(1); return h || 'hoy'; }
 function go(h) { if (location.hash.slice(1) === h) render(); else location.hash = h; window.scrollTo(0, 0); }
 function renderNav() {
   const r = route(); const sec = secOf(r);
@@ -1168,7 +1176,8 @@ function render() {
   if (!permitido(r)) { r = (SECC[ROL] || SECC.coordinacion)[0]; history.replaceState(null, '', '#' + r); renderNav(); }
   const sy = window.scrollY;
   let html = '';
-  if (r === 'tablero') html = vTablero();
+  if (r === 'hoy') html = vHoy();
+  else if (r === 'tablero') html = vTablero();
   else if (r === 'diplomados') html = vDiplomados();
   else if (r.startsWith('d-')) html = vGen(r.slice(2));
   else if (r === 'calendario') html = vCalendario();
@@ -1187,7 +1196,7 @@ function render() {
   else if (r.startsWith('pr-')) html = vPrograma(r.slice(3));
   else if (r === 'vinculacion') html = vVinc();
   else if (r.startsWith('o-')) html = vOrg(r.slice(2));
-  else html = vTablero();
+  else html = vHoy();
   if (!canWrite) html = `<div class="ro-banner">Tienes acceso de solo visualización: puedes ver todo pero no editar. Si necesitas cambiar algo, pídeselo a quien administra la app.</div>` + html;
   v.innerHTML = html;
   if (!canWrite) v.querySelectorAll('input:not([type=search]):not(.flt),select:not(.flt),textarea,button.w').forEach(e => e.disabled = true);
@@ -1265,7 +1274,7 @@ function atiende() {
     }
     if (x.st === 'En lanzamiento' && x.sc.inicio <= in30) {
       const ins = insDe(x), meta = Number(x.g.meta) || 0;
-      if (!meta || ins < meta) A.push({ sev:ins === 0 || !meta ? 3 : 2, d:x.sc.inicio, t:`<b>${esc(x.nombre)} ${genB(x)} inicia en ${x.dpi} días</b> · ${meta ? `${ins} de ${meta} inscritos` : ins ? `${ins} inscritos, sin meta definida` : 'sin inscritos capturados'}`, h:'d-' + x.id });
+      if (!meta || ins < meta) A.push({ sev:ins === 0 || !meta ? 3 : 2, d:x.sc.inicio, t:`<b>${esc(x.nombre)} ${genB(x)} ${x.dpi === 0 ? 'inicia hoy' : x.dpi === 1 ? 'inicia mañana' : 'inicia en ' + x.dpi + ' días'}</b> · ${meta ? `${ins} de ${meta} inscritos` : ins ? `${ins} inscritos, sin meta definida` : 'sin inscritos capturados'}`, h:'d-' + x.id });
       if (!(x.g.modulos || []).length) A.push({ sev:3, d:x.sc.inicio, t:`<b>${esc(x.nombre)} ${genB(x)} no tiene módulos</b> y arranca el ${fdw(x.sc.inicio)}`, h:'d-' + x.id });
     }
   }
@@ -1352,6 +1361,40 @@ function vTablero() {
       </section>
   </div>
   ${newGenForm()}`;
+}
+
+// ---------- Hoy: lo que pasa en el día ----------
+function hoyCard(s, chica) {
+  const x = s.x, g = x.g, als = alAct(x), marcas = (D.asisByGen[s.gid] || {})[s.d] || {};
+  const pres = als.filter(([id]) => marcas[id] && asE(marcas[id].estado) === 'P').length, marc = als.filter(([id]) => marcas[id]).length;
+  const nom = permitido('diplomados') ? `<a href="#d-${s.gid}"><b>${esc(x.nombre)}</b></a>` : `<b>${esc(x.nombre)}</b>`;
+  const prof = s.prof ? `${esc(profName(s.prof))} ${s.m.estatusProfe === 'Confirmado' ? pill('Confirmado', 'a-ok') : pill(s.m.estatusProfe && s.m.estatusProfe !== 'Sin asignar' ? s.m.estatusProfe : 'Por confirmar', 'a-aten')}` : '<span class="ag-sp">Sin profesor asignado</span>';
+  const ed = puedeEditar('asistencias') && permitido('asistencia');
+  return `<section class="card pad hoy-c" style="--pc:${D.col[g.programaId]}">
+    <div class="hoy-h"><div style="min-width:0">${nom} ${genB(x)}<div class="small muted">Módulo ${s.m.idx + 1}${s.m.nombre ? ': ' + esc(s.m.nombre) : ''} · sesión ${s.k + 1} de ${s.m.ses.length}</div></div><div class="hoy-hr">${esc(horarioDe(g, s.d) || 'Sin horario')}</div></div>
+    <dl class="hoy-d"><dt>Profesor</dt><dd>${prof}</dd><dt>Lugar</dt><dd>${esc(lugarDe(g))}${g.modalidad && g.modalidad !== 'Presencial' && lugarDe(g) !== 'En línea' ? ' · ' + esc(g.modalidad) : ''}</dd>
+    ${!chica && als.length ? `<dt>Asistencia</dt><dd>${marc ? `<b>${pres}</b> de ${als.length} presentes${marc < als.length ? ` · ${als.length - marc} sin marcar` : ''}` : `${als.length} alumnos · aún no se pasa lista`}</dd>` : ''}</dl>
+    ${!chica && als.length && ed ? `<div class="tools"><button class="btn w" data-act="hoy-lista" data-g="${s.gid}" data-f="${s.d}">Pasar lista</button><button class="btn pri w" data-act="as-qr" data-g="${s.gid}" data-f="${s.d}">Mostrar QR</button></div>` : ''}
+  </section>`;
+}
+function vHoy() {
+  const vivo = s => !['Cancelado','Pausado'].includes(s.x.st);
+  const uno = L => [...new Map(L.map(s => [s.gid, s])).values()].sort((a, b) => ((rangoHora(horarioDe(a.x.g, a.d)) || [99])[0]) - ((rangoHora(horarioDe(b.x.g, b.d)) || [99])[0]));
+  const hoy = uno(D.ses.filter(s => s.d === TODAY && vivo(s)));
+  const sig = D.ses.find(s => s.d > TODAY && vivo(s)); const prox = sig ? uno(D.ses.filter(s => s.d === sig.d && vivo(s))) : [];
+  const A = permitido('tablero') ? atiende().filter(a => a.sev === 3) : [];
+  const mis = permitido('pendientes') && myId ? Object.entries(S.tareas || {}).filter(([, t]) => t.estado !== 'Completada' && (t.asignados || []).includes(myId)).sort((a, b) => (a[1].vence || '9').localeCompare(b[1].vence || '9')) : [];
+  const h = new Date().getHours();
+  return `<div class="head"><div><div class="dh-hi">${h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'}${myId ? `, <span data-who="${esc(myId)}" data-first="1">equipo</span>` : ''}</div><h1>Hoy · ${DIAL[pd(TODAY).getDay()].toLowerCase()} ${pd(TODAY).getDate()} de ${MESL[pd(TODAY).getMonth()].toLowerCase()}</h1>
+    <p>${hoy.length ? `${hoy.length} clase${hoy.length > 1 ? 's' : ''} hoy` : 'Hoy no hay clases'}${A.length ? ` · <b>${A.length}</b> urgente${A.length > 1 ? 's' : ''}` : ''}</p></div>${permitido('tablero') ? '<div class="tools"><a class="btn" href="#tablero">Ver tablero completo</a></div>' : ''}</div>
+  <div class="hoy-g"><div>
+    ${hoy.length ? `<div class="hoy-l">${hoy.map(s => hoyCard(s)).join('')}</div>` : `<div class="card pad empty">Hoy no hay clases.</div>`}
+    ${prox.length ? `<section class="sec"><div class="sec-h"><h2>Siguiente día de clases · ${sig.d === addDays(TODAY, 1) ? 'mañana' : fdw(sig.d).toLowerCase()}</h2></div><div class="hoy-l">${prox.map(s => hoyCard(s, true)).join('')}</div></section>` : ''}
+  </div><div>
+    ${permitido('tablero') ? `<section class="card pad sec"><div class="sec-h"><h2>Urgente</h2>${A.length > 6 ? `<a class="small" href="#tablero">Ver las ${A.length}</a>` : ''}</div><div class="at-list">${A.length ? A.slice(0, 6).map(a => `<a class="at2 crit" href="#${a.h}"><span class="at-ic">!</span><div style="min-width:0;flex:1">${a.t}</div><span class="at-go">›</span></a>`).join('') : '<div class="muted small">Nada urgente.</div>'}</div></section>` : ''}
+    ${permitido('pendientes') ? `<section class="card pad sec"><div class="sec-h"><h2>Mis pendientes</h2><a class="small" href="#pendientes">Ver todos</a></div><div class="list">${mis.length ? mis.slice(0, 7).map(([tid, t]) => `<div class="li small" style="align-items:center"><button class="tchk w" data-act="t-done" data-id="${tid}" aria-label="Completar"></button><a href="#t-${tid}" style="flex:1;min-width:0">${esc(t.titulo || 'Sin título')}</a>${dueTag(t)}</div>`).join('') : '<div class="muted small">No tienes pendientes asignados.</div>'}</div></section>` : ''}
+  </div></div>
+  ${ui.qr ? vQR() : ''}`;
 }
 
 const KI = {
@@ -1672,7 +1715,7 @@ function vGen(id) {
   const profOpts = Object.entries(S.profes).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre)).map(([k, p]) => [k, p.nombre]);
   const others = D.gens.filter(o => o.id !== id && (o.g.modulos || []).length).sort((a, b) => (a.g.programaId === g.programaId ? 0 : 1) - (b.g.programaId === g.programaId ? 0 : 1) || (b.sc.inicio || '').localeCompare(a.sc.inicio || ''));
   const orgs = Object.entries(S.orgs).filter(([, o]) => (o.programas || []).includes(g.programaId) || o.todos);
-  const mods = x.sc.mods;
+  const mods = x.sc.mods; const gt = gTabDe(x);
   return `<div class="head"><div><div class="crumb"><a href="#diplomados" data-etapa="activos">Diplomados</a> / <a href="#diplomados" data-etapa="${etapaOf(x.st)}">${ETAPA_N[etapaOf(x.st)]}</a> / ${esc(x.nombre)}</div><h1>${esc(x.nombre)} <span class="gbadge" style="font-size:16px;vertical-align:4px">Generación ${x.gen}</span>${colabStrip(g, 30)}</h1>
     <p>${canWrite ? (() => { const auto = statusOf(Object.assign({}, g, { estatusManual:'' }), x.sc), man = ST_MAN.includes(g.estatusManual);
         const o = v => `<option value="${v}" ${g.estatusManual === v ? 'selected' : ''}>${v}${g.estatusManual === v ? ' · fijado a mano' : ''}</option>`;
@@ -1680,6 +1723,7 @@ function vGen(id) {
     <div class="tools">${x.sc.all.length ? `<button class="btn" data-act="cal-pdf" data-id="${id}" title="Calendario para alumnos, listo para guardar en PDF">Calendario PDF</button>` : ''}<a class="btn" href="#pr-${g.programaId}">Ver programa</a><button class="btn danger w" data-act="del" data-col="generaciones" data-id="${id}">Eliminar generación</button></div></div>
   ${(() => { const cs = D.salonConflicts.filter(c => c.d >= TODAY && c.a.some(s => s.gid === id)); return cs.length ? `<div class="warn-box"><b>Choque de salón:</b> ${cs.slice(0, 4).map(c => { const o = c.a.find(s => s.gid !== id); return `${fdw(c.d)} · ${esc(c.salon)} también lo usa <a href="#d-${o.gid}">${esc(o.x.nombre)}</a>`; }).join('; ')}${cs.length > 4 ? ` y ${cs.length - 4} días más` : ''}. Cambia el salón o el horario.</div>` : ''; })()}
   ${x.missing.length && !['Concluido','Pausado','Cancelado'].includes(x.st) ? `<div class="note"><b>Falta:</b> ${esc(x.missing.join(' · '))}</div>` : ''}
+  ${gTabs(x, gt)}${gt === 'datos' ? `
   <section class="card pad sec gtop">
     <div class="gt-c"><div class="gt-h">Colaboración</div>
       <div class="cpick">${colabsDe(g).map(([oid, o]) => `<span class="cchip">${logoImg(o, 26)}<a href="#o-${oid}">${esc(o.nombre)}</a>${canWrite ? `<button class="cx w" data-act="colab-del" data-id="${id}" data-o="${oid}" title="Quitar" aria-label="Quitar ${esc(o.nombre)}">×</button>` : ''}</span>`).join('') || '<span class="muted small">Sin colaboradores.</span>'}</div>
@@ -1711,7 +1755,7 @@ function vGen(id) {
       ${fld('Notas', `<textarea class="in" ${b('notas')}>${esc(g.notas || '')}</textarea>`, true)}
     </div>
   </section>
-  <section class="sec"><div class="sec-h"><h2>Módulos y profesores</h2><div class="tools">
+  ` : ''}${gt === 'modulos' ? `<section class="sec"><div class="sec-h"><h2>Módulos y profesores</h2><div class="tools">
     <select class="in flt" id="copy-src" style="width:auto;max-width:260px" aria-label="Copiar módulos de"><option value="">Copiar módulos de…</option>${others.map(o => `<option value="${o.id}">${esc(o.label)}</option>`).join('')}</select>
     <button class="btn w" data-act="copy-mods" data-id="${id}">Copiar</button><button class="btn pri w" data-act="add-mod" data-id="${id}">+ Módulo</button></div></div>
     <div class="mstats">${(() => { const conf = mods.filter(m => m.estatusProfe === 'Confirmado').length, sinP = mods.filter(m => !m.profesorId).length, nses = x.sc.all.length;
@@ -1733,7 +1777,7 @@ function vGen(id) {
     ${x.sc.all.length ? `<details class="mses"><summary>Ver las ${x.sc.all.length} sesiones</summary><div class="chips">${x.sc.mods.flatMap(m => m.ses.map(d => `<span class="chip" style="cursor:default;background:${modCol(m.idx)};border-color:transparent;color:#1b1b1b" title="Módulo ${m.idx+1}">M${m.idx + 1} · ${fdw(d)}</span>`)).join('')}</div></details>` : ''}
     <div class="note small">Las fechas de cada módulo se calculan solas con la fecha de inicio, los días de clase y los inhábiles del calendario IBERO. «Fijar» congela las fechas de un módulo; «Auto» las vuelve a calcular.</div>
   </section>
-  <section class="card pad sec"><div class="sec-h"><h2>Inscripciones y precios</h2>${x.eq ? `<span class="small muted">${esc(x.eq.nombre)}${x.eq.manual && x.eq.fuente ? ` con las becas de ${esc(x.eq.fuente)}` : ''} · duración ${x.eq.meses} meses · <a href="#programas">editar precios</a></span>` : ''}</div>
+  ` : ''}${gt === 'datos' ? `<section class="card pad sec"><div class="sec-h"><h2>Inscripciones y precios</h2>${x.eq ? `<span class="small muted">${esc(x.eq.nombre)}${x.eq.manual && x.eq.fuente ? ` con las becas de ${esc(x.eq.fuente)}` : ''} · duración ${x.eq.meses} meses · <a href="#programas">editar precios</a></span>` : ''}</div>
     <div class="form" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
       ${fld('Esquema de precios', sel([['', 'Automático · ' + ((esquemas().find(e => e.id === esqAuto(g.programaId, x.p)) || {}).nombre || 'sin esquema')], ...esquemas().map(e => [e.id, e.nombre]), ['ninguno', 'Otro (precio manual)']], g.esquemaPrecio || '', b('esquemaPrecio', 'opt'), false))}
       ${!x.eq || x.eq.manual ? fld('Costo total (precio de lista)', `<input class="in num" type="number" min="0" value="${g.costoInscripcion ?? ''}" ${b('costoInscripcion', 'num')}>`) : ''}
@@ -1748,7 +1792,7 @@ function vGen(id) {
         <div><span class="lbl">Costo capturado</span><b>${g.costoInscripcion ? money(g.costoInscripcion) : '—'}</b><small>${g.costoInscripcion && h ? `equivale a ${money(g.costoInscripcion / h)} por hora` : ''}</small></div></div>`; })() : ''}
     <div class="form" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">
       ${fld('Meta de inscritos (cupo mínimo)', `<input class="in num" type="number" min="0" value="${g.meta ?? ''}" ${b('meta', 'num')}>`)}
-      ${alAct(x).length ? fld('Inscritos', `<input class="in num" value="${alAct(x).length}" disabled title="Se cuentan solos desde Alumnos"><a class="small" href="#alumnos" data-act="al-ver" data-g="${id}">Ver lista de alumnos</a>`) : fld('Inscritos', `<input class="in num" type="number" min="0" value="${g.inscritos ?? ''}" ${b('inscritos', 'num')}>`)}
+      ${alAct(x).length ? fld('Inscritos', `<input class="in num" value="${alAct(x).length}" disabled title="Se cuentan solos desde Alumnos"><a class="small" href="#d-${id}" data-act="g-tab" data-id="${id}" data-v="alumnos">Ver lista de alumnos</a>`) : fld('Inscritos', `<input class="in num" type="number" min="0" value="${g.inscritos ?? ''}" ${b('inscritos', 'num')}>`)}
       ${fld('Cobrado a la fecha (CRM)', `<input class="in num" type="number" min="0" value="${g.cobrado ?? ''}" placeholder="vacío = estimado" ${b('cobrado', 'num')}>`)}
       <div class="f" style="justify-content:flex-end"><span class="lbl">Avance</span>${insCell(x)}</div>
     </div>
@@ -1761,7 +1805,59 @@ function vGen(id) {
   </section>
   ${linkedTasks('gen', id)}
   <section class="card pad sec"><div class="sec-h"><h2>Organizaciones afines</h2><span class="small muted">${orgs.length} en el directorio de vinculación</span></div>
-    <div class="chips">${orgs.length ? orgs.map(([oid, o]) => `<a class="chip" href="#o-${oid}">${esc(o.nombre)}</a>`).join('') : '<span class="muted small">Ninguna todavía. Márcalas desde Vinculación.</span>'}</div></section>`;
+    <div class="chips">${orgs.length ? orgs.map(([oid, o]) => `<a class="chip" href="#o-${oid}">${esc(o.nombre)}</a>`).join('') : '<span class="muted small">Ninguna todavía. Márcalas desde Vinculación.</span>'}</div></section>` : ''}${genTab(x, gt)}`;
+}
+const G_TABS = x => { const n = alAct(x).length; return [['datos','Datos'], ['modulos','Módulos y profes', (x.g.modulos || []).length], ...(permitido('alumnos') ? [['alumnos','Alumnos', n]] : []), ...(n && permitido('asistencia') ? [['asistencia','Asistencia']] : []), ...(n && permitido('cobranza') ? [['cobranza','Cobranza']] : []), ['docs','Documentos']]; };
+function gTabDe(x) { const t = ui.gTabFor === x.id ? ui.gTab : 'datos'; return G_TABS(x).some(([k]) => k === t) ? t : 'datos'; }
+const gTabs = (x, gt) => `<div class="gtabs" role="tablist">${G_TABS(x).map(([k, t, n]) => `<button role="tab" class="${gt === k ? 'on' : ''}" data-act="g-tab" data-id="${x.id}" data-v="${k}">${t}${n != null ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
+function genTab(x, gt) {
+  const id = x.id, als = (D.alByGen[id] || []).sort((u, v) => nombreAl(u[1]).localeCompare(nombreAl(v[1])));
+  const verCob = permitido('cobranza');
+  if (gt === 'alumnos') { ui.alGen = id;
+    const act = als.filter(([, a]) => a.estatus !== 'Baja'), bajas = als.length - act.length;
+    return `<section class="sec"><div class="sec-h"><h2>Alumnos <span class="muted small">${act.length} inscritos${bajas ? ` · ${bajas} baja${bajas > 1 ? 's' : ''}` : ''}${x.g.meta ? ` · meta ${x.g.meta}` : ''}</span></h2><div class="tools">${act.length ? '<button class="btn w" data-act="g-sistemas" data-id="' + id + '">Copiar datos para Sistemas</button>' : ''}${puedeEditar('alumnos') ? `<button class="btn w" data-act="imp-open-g" data-id="${id}">Importar desde Excel</button><button class="btn pri w" data-act="al-new">+ Alumno</button>` : ''}</div></div>
+    <div class="card tbl-w"><table><thead><tr><th>Alumno</th><th>Contacto</th>${verCob ? '<th>Pagos</th><th>Estado</th>' : ''}<th>Asistencia</th><th>Seguimiento</th></tr></thead><tbody>
+    ${als.map(([aid, a]) => { const c = cobro(a), s = asisDe(id, aid); return `<tr class="click" data-go="a-${aid}"><td><b>${esc(nombreAl(a))}</b>${a.estatus === 'Baja' ? ' ' + pill('Baja', 's-pausa') : ''}<div class="small muted">${matDe(a) ? `<span class="mat">${esc(matDe(a))}</span>` : ''}${a.empresa ? (matDe(a) ? ' · ' : '') + esc(a.empresa) : ''}</div></td>
+      <td class="small">${esc(a.telefono || '')}<div class="muted">${esc(a.correo || '')}</div></td>
+      ${verCob ? `<td class="num small">${c.total ? `${money(c.pagado)} <span class="muted">/ ${money(c.total)}</span>` : money(c.pagado)}</td><td>${pill(c.estado, COB_CLS[c.estado])}</td>` : ''}
+      <td class="num small">${pctTxt(s.pct)}${s.sesiones ? `<div class="muted">${s.p}/${s.sesiones - s.j}</div>` : ''}</td><td>${jrChips(a, verCob)}</td></tr>`; }).join('') || `<tr><td colspan="6" class="empty">Todavía no hay alumnos en este grupo.</td></tr>`}
+    </tbody></table></div></section>`; }
+  if (gt === 'asistencia') {
+    const pas = x.sc.all.filter(f => f <= TODAY); const ult = x.sc.all.includes(TODAY) ? TODAY : pas[pas.length - 1];
+    return `<section class="sec"><div class="sec-h"><h2>Asistencia</h2><div class="tools">${ult && puedeEditar('asistencias') ? `<button class="btn w" data-act="hoy-lista" data-g="${id}" data-f="${ult}">Pasar lista ${ult === TODAY ? 'de hoy' : 'del ' + fd(ult, false)}</button>` : ''}${x.sc.all.includes(TODAY) && puedeEditar('asistencias') ? `<button class="btn pri w" data-act="as-qr" data-g="${id}" data-f="${TODAY}">Mostrar QR</button>` : ''}<button class="btn w" data-act="g-asis-xls" data-id="${id}">Descargar Excel</button></div></div>
+    ${concentrado(id)}<div class="small muted" style="margin-top:8px">Para obtener constancia se necesita al menos 80% de asistencia. NA = aún no estaba inscrito (no cuenta).</div></section>${ui.qr ? vQR() : ''}`; }
+  if (gt === 'cobranza') {
+    const rs = als.filter(([, a]) => a.estatus !== 'Baja').map(([aid, a]) => ({ id:aid, a, c:cobro(a) })).sort((u, v) => (v.c.atraso - u.c.atraso) || nombreAl(u.a).localeCompare(nombreAl(v.a)));
+    const tot = k => rs.reduce((s, r) => s + (r.c[k] || 0), 0); const at = rs.filter(r => r.c.estado === 'Atrasado'), sp = rs.filter(r => r.c.estado === 'Sin plan').length;
+    return `<div class="kpis">
+      <div class="card kpi"><span>Acordado</span><b style="font-size:22px">${money(Math.round(tot('total')))}</b><small>${rs.length} alumnos</small></div>
+      <div class="card kpi"><span>Cobrado</span><b style="font-size:22px;color:var(--ok)">${money(Math.round(tot('pagado')))}</b></div>
+      <div class="card kpi"><span>Por cobrar</span><b style="font-size:22px">${money(Math.round(tot('saldo')))}</b></div>
+      <div class="card kpi"><span>Atrasados</span><b style="color:var(--crit)">${at.length}</b><small>${money(at.reduce((s, r) => s + r.c.atraso, 0))} vencido</small></div>
+      ${sp ? `<div class="card kpi"><span>Sin plan de pago</span><b>${sp}</b><small>asígnalo en su ficha</small></div>` : ''}</div>
+    <div class="card tbl-w"><table><thead><tr><th>Alumno</th><th>Plan</th><th>Pagado</th><th>Saldo</th><th>Atraso</th><th>Último pago</th><th>Estado</th></tr></thead><tbody>
+    ${rs.map(({ id:aid, a, c }) => `<tr class="click" data-go="a-${aid}"><td><b>${esc(nombreAl(a))}</b><div class="small muted">${matDe(a) ? `<span class="mat">${esc(matDe(a))}</span>` : ''}${a.factura ? ' · factura' : ''}</div></td>
+      <td class="small">${a.plan ? (a.plan.montos ? a.plan.montos.map(money).join(' + ') : a.plan.cuotas > 1 ? `${a.plan.cuotas} × ${money(a.plan.cuota)}` : `1 pago ${money(a.plan.total)}`) : '<span class="muted">—</span>'}</td>
+      <td class="num">${money(Math.round(c.pagado))}</td><td class="num">${money(c.saldo)}</td><td class="num">${c.atraso ? `<b style="color:var(--crit)">${money(c.atraso)}</b>` : '<span class="muted">—</span>'}</td><td class="num small">${c.ult ? fd(c.ult, false) : '<span class="muted">—</span>'}</td><td>${pill(c.estado, COB_CLS[c.estado])}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Sin alumnos.</td></tr>'}
+    </tbody></table></div>`; }
+  if (gt === 'docs') {
+    const liga = `${CAL_PAGE}?g=${encodeURIComponent(id)}`;
+    return `<div class="docs-g">
+      <section class="card pad"><h2>Calendario para alumnos</h2><p class="small muted">PDF con todas las fechas y el QR para agregarlas al celular. Se entrega el primer día.</p>${x.sc.all.length ? `<div class="tools"><button class="btn pri w" data-act="cal-pdf" data-id="${id}">Abrir calendario PDF</button></div>` : '<span class="small muted">Primero captura fecha de inicio, días y módulos.</span>'}</section>
+      <section class="card pad"><h2>Liga del calendario</h2><p class="small muted">La página que abre el QR del calendario. Sirve para mandarla por WhatsApp.</p><div class="small" style="word-break:break-all">${esc(liga)}</div><div class="tools"><button class="btn w" data-act="g-cal-liga" data-id="${id}">Copiar liga</button><a class="btn" href="${esc(liga)}" target="_blank" rel="noopener">Abrir</a></div></section>
+      <section class="card pad"><h2>Datos para Sistemas</h2><p class="small muted">Programa, generación, módulos con fechas, maestros con su número de maestro IBERO y alumnos con correo y teléfono, para darlo de alta en Brightspace.</p>${(() => { const sinN = [...new Set(x.sc.mods.map(m => m.profesorId).filter(Boolean))].filter(p => !(S.profes[p] || {}).numMaestro).length; return sinN ? `<div class="small" style="color:var(--warn)">${sinN} maestro${sinN > 1 ? 's' : ''} sin número de maestro.</div>` : ''; })()}<div class="tools"><button class="btn w" data-act="g-sistemas" data-id="${id}">Copiar datos</button></div></section>
+      ${permitido('asistencia') && als.length ? `<section class="card pad"><h2>Asistencia en Excel</h2><p class="small muted">Lista de asistencia del grupo con porcentaje por alumno.</p><div class="tools"><button class="btn w" data-act="g-asis-xls" data-id="${id}">Descargar Excel</button></div></section>` : ''}
+    </div>`; }
+  return '';
+}
+// texto para Sistemas (Brightspace): sin teléfono de los maestros
+function datosSistemas(gid) {
+  const x = D.byId[gid]; if (!x) return '';
+  const L = [`Programa: ${x.nombre}`, `Generación: ${x.gen}`, `Fechas: ${x.sc.inicio ? fd(x.sc.inicio) : '—'} a ${x.sc.fin ? fd(x.sc.fin) : '—'}`, '', 'MÓDULOS'];
+  x.sc.mods.forEach(m => { const p = S.profes[m.profesorId] || {}; L.push(`${m.idx + 1}. ${m.nombre || 'Sin nombre'} · ${m.ses.length ? fd(m.ses[0], false) + ' a ' + fd(m.ses[m.ses.length - 1]) : 'sin fechas'}${m.resumen ? ' · ' + m.resumen : ''}`); L.push(`   Maestro: ${p.nombre || 'Por asignar'}${p.numMaestro ? ' · No. de maestro ' + p.numMaestro : ''}${p.correo ? ' · ' + p.correo : ''}`); });
+  L.push('', 'ALUMNOS', ['Nombre(s)', 'Apellidos', 'Correo', 'Teléfono'].join('\t'));
+  alAct(x).sort((u, v) => nombreAl(u[1]).localeCompare(nombreAl(v[1]))).forEach(([, a]) => L.push([a.nombre || '', a.apellidos || '', a.correo || '', a.telefono || ''].join('\t')));
+  return L.join('\n');
 }
 
 function vCalendario() {
@@ -2221,11 +2317,11 @@ function nuevaMatricula(anio) {
 function matriculaPersona(a) { for (const o of ((D.persona || {})[perKey(a)] || [])) if (S.alumnos[o]?.matricula) return S.alumnos[o].matricula; return nuevaMatricula(); }
 const COB_CLS = { 'Al corriente':'a-ok', 'Atrasado':'a-urg', 'Liquidado':'s-activo', 'Sin plan':'s-fin', 'Baja':'s-pausa' };
 const SECC = {
-  admin:['tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes','equipo'],
-  coordinacion:['tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
+  admin:['hoy','tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes','equipo'],
+  coordinacion:['hoy','tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
   cobranza:['alumnos','cobranza','pendientes'],
-  asistencia:['asistencia','calendario'],
-  lectura:['tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
+  asistencia:['hoy','asistencia','calendario'],
+  lectura:['hoy','tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
 };
 const secOf = r => r.startsWith('t-') ? 'pendientes' : r.startsWith('d-') ? 'diplomados' : r.startsWith('p-') ? 'profesores' : r.startsWith('pr-') ? 'programas' : r.startsWith('o-') ? 'vinculacion' : r.startsWith('a-') ? 'alumnos' : r.startsWith('as-') ? 'asistencia' : r;
 const permitido = r => (SECC[ROL] || SECC.coordinacion).includes(secOf(r));
@@ -2534,9 +2630,7 @@ function vAsistencia() {
   <div class="tools">${grupoSel('as-gen', gid, false, true)}
     <select class="in flt" id="as-fecha" style="width:auto" aria-label="Sesión">${(fechas.length ? fechas : [fecha]).map(f => `<option value="${f}" ${f === fecha ? 'selected' : ''}>${fdw(f)} ${f.slice(0, 4)}${f === TODAY ? ' · hoy' : f > TODAY ? ' · próxima' : ''}</option>`).join('')}</select>
     <div class="tabs"><button class="tab ${!conc ? 'on' : ''}" data-act="as-conc" data-v="">Pasar lista</button><button class="tab ${conc ? 'on' : ''}" data-act="as-conc" data-v="1">Concentrado</button></div></div>
-  ${conc ? `<div class="card tbl-w"><table class="mods"><thead><tr><th>Alumno</th>${todas.map(f => `<th class="num" style="font-size:11px">${fd(f, false)}</th>`).join('')}<th>%</th></tr></thead><tbody>
-    ${als.map(([id, a]) => { const s = asisDe(gid, id); return `<tr><td><a href="#a-${id}">${esc(nombreAl(a))}</a></td>${todas.map(f => { const e0 = (((D.asisByGen[gid] || {})[f] || {})[id] || {}).estado, e = e0 && asE(e0); return `<td class="num" style="text-align:center">${e ? `<span class="pill ${ASIS[e][1]}" style="padding:1px 6px" title="${ASIS[e][0]}">${asCorto(e)}</span>` : (D.asisByGen[gid] || {})[f] ? '<span class="pill a-urg" style="padding:1px 6px">F</span>' : '<span class="muted">·</span>'}</td>`; }).join('')}<td class="num">${pctTxt(s.pct)}</td></tr>`; }).join('')}
-  </tbody></table></div>` : `
+  ${conc ? concentrado(gid) : `
   <section class="card pad sec"><div class="sec-h"><div><h2>${esc(x.nombre)} ${genB(x)}</h2><div class="small muted">${fdw(fecha)} ${fecha.slice(0, 4)}${mod ? ` · Módulo ${mod.idx + 1}${mod.nombre ? ': ' + esc(mod.nombre) : ''}${mod.profesorId ? ' · ' + esc(profName(mod.profesorId)) : ''}` : ''}${x.g.horario ? ' · ' + esc(x.g.horario) : ''}</div></div>
     <div class="tools">${ed ? `<button class="btn w" data-act="as-todos" data-g="${gid}" data-f="${fecha}">Todos con asistencia</button>${fecha === TODAY ? `<button class="btn pri w" data-act="as-qr" data-g="${gid}" data-f="${fecha}">Mostrar QR</button>` : ''}` : ''}</div></div>
     <div class="meta"><span><b>${cuenta('P')}</b> asistencias</span><span><b>${cuenta('F')}</b> faltas</span>${cuenta('N') ? `<span><b>${cuenta('N')}</b> no inscritos</span>` : ''}<span class="muted">${sinMarca} sin marcar</span></div>
@@ -2550,6 +2644,14 @@ let qrTick = null;
 const qrVentana = () => Math.floor(Date.now() / 30000);
 async function qrCodigo() { const q = ui.qr; if (!q) return; const w = qrVentana(); if (q.w === w && q.c) return false; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(q.secreto + ':' + w)); q.c = Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('').slice(0, 10); q.w = w; return true; }
 async function qrRefrescar() { if (!ui.qr || !document.querySelector('.qr-over')) { clearInterval(qrTick); return; } if (await qrCodigo()) { const el = document.querySelector('.qr-over'); const t = document.createElement('div'); t.innerHTML = vQR(); el.replaceWith(t.firstElementChild); } }
+function concentrado(gid) {
+  const x = D.byId[gid]; const fechas = clasesDe(x);
+  const als = (D.alByGen[gid] || []).filter(([, a]) => a.estatus !== 'Baja').sort((u, v) => nombreAl(u[1]).localeCompare(nombreAl(v[1])));
+  const todas = [...new Set([...fechas.filter(f => f <= TODAY), ...Object.keys(D.asisByGen[gid] || {})])].sort();
+  return `<div class="card tbl-w"><table class="mods"><thead><tr><th>Alumno</th>${todas.map(f => `<th class="num" style="font-size:11px">${fd(f, false)}</th>`).join('')}<th>%</th></tr></thead><tbody>
+    ${als.map(([id, a]) => { const s = asisDe(gid, id); return `<tr><td>${permitido('alumnos') ? `<a href="#a-${id}">${esc(nombreAl(a))}</a>` : esc(nombreAl(a))}</td>${todas.map(f => { const e0 = (((D.asisByGen[gid] || {})[f] || {})[id] || {}).estado, e = e0 && asE(e0); return `<td class="num" style="text-align:center">${e ? `<span class="pill ${ASIS[e][1]}" style="padding:1px 6px" title="${ASIS[e][0]}">${asCorto(e)}</span>` : (D.asisByGen[gid] || {})[f] ? '<span class="pill a-urg" style="padding:1px 6px">F</span>' : '<span class="muted">·</span>'}</td>`; }).join('')}<td class="num">${pctTxt(s.pct)}</td></tr>`; }).join('') || `<tr><td colspan="${todas.length + 2}" class="empty">Sin alumnos activos.</td></tr>`}
+  </tbody></table></div>`;
+}
 function vQR() {
   const q = ui.qr; const url = `${location.origin}${location.pathname}?qr=${q.token}&c=${q.c || ''}`;
   const marc = Object.values(((D.asisByGen[q.genId] || {})[q.fecha]) || {}).filter(m => m.via === 'QR').length;
@@ -2737,6 +2839,7 @@ document.addEventListener('click', async e => {
   else if (act === 'sem-all') { ui.semAll = !ui.semAll; render(); }
   else if (act === 'gen-area') { ui.genArea = a.dataset.v; render(); }
   else if (act === 'imp-open') { ui.imp = true; ui.impData = null; render(); }
+  else if (act === 'imp-open-g') { ui.imp = true; ui.impData = null; ui.alGen = a.dataset.id; go('alumnos'); }
   else if (act === 'imp-close') { ui.imp = false; ui.impData = null; render(); }
   else if (act === 'imp-run') { a.disabled = true; importar(); }
   else if (act === 'al-all') { ui.alAll = true; render(); }
@@ -2762,6 +2865,11 @@ document.addEventListener('click', async e => {
     if (Date.now() > hasta.getTime()) { toast('La clase de hoy ya terminó: pasa lista a mano'); return; }
     try { await db.collection('qr').doc(token).set({ genId:g, fecha:f, secreto, desde:desde.toISOString(), hasta:hasta.toISOString(), expira:hasta.toISOString(), creadoPor:myId || null });
       ui.qr = { token, secreto, genId:g, fecha:f, desde:desde.toISOString(), hasta:hasta.toISOString() }; await qrCodigo(); render(); clearInterval(qrTick); qrTick = setInterval(qrRefrescar, 3000); } catch (err) { toast('No se pudo generar el QR'); } }
+  else if (act === 'hoy-lista') { ui.asGen = a.dataset.g; ui.asFecha = a.dataset.f; ui.asConc = ''; go('asistencia'); }
+  else if (act === 'g-tab') { ui.gTab = a.dataset.v; ui.gTabFor = a.dataset.id; render(); }
+  else if (act === 'g-sistemas') { copiar(datosSistemas(a.dataset.id)); toast('Datos para Sistemas copiados: pégalos en el correo'); }
+  else if (act === 'g-cal-liga') { copiar(`${CAL_PAGE}?g=${encodeURIComponent(a.dataset.id)}`); toast('Liga copiada'); }
+  else if (act === 'g-asis-xls') { await exportarAsistencia(a.dataset.id); }
   else if (act === 'qr-close') { ui.qr = null; clearInterval(qrTick); render(); }
   else if (act === 'respaldo') { try { const r0 = await user.respaldo(); if (!r0) { toast('Todavía no hay respaldos'); return; } await (await window.claude.use('downloads')).save({ filename:`Respaldo EduCon ${r0.creado.slice(0, 10)}.json`, data:new Blob([JSON.stringify(r0.datos)], { type:'application/json' }) }); toast(`Respaldo del ${fd(r0.creado.slice(0, 10))} descargado (${r0.filas} registros)`); } catch (err) { toast('No se pudo descargar el respaldo'); } }
   else if (act === 'dl-para') { ui.dlPara = a.dataset.v; render(); }
@@ -2850,10 +2958,10 @@ $('#exp').addEventListener('click', async () => {
   catch (err) { if (err && err.code !== 'declined') toast('No se pudo descargar'); }
 });
 
-async function exportarAsistencia() {
+async function exportarAsistencia(solo) {
   const wb = XLSX.utils.book_new(); const usados = new Set();
   const fdc = d => { const t = pd(d); return `${t.getDate()} ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][t.getMonth()]}`; };
-  const gens = D.gens.filter(x => Object.values(S.alumnos || {}).some(a => a.generacionId === x.id));
+  const gens = D.gens.filter(x => Object.values(S.alumnos || {}).some(a => a.generacionId === x.id) && (!solo || x.id === solo));
   gens.forEach(x => {
     const marcas = D.asisByGen[x.id] || {};
     const fechas = [...new Set([...x.sc.all.filter(d => d <= TODAY), ...Object.keys(marcas)])].sort();
