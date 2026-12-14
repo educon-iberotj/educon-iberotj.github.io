@@ -25,6 +25,14 @@ Si alguien se crea desde Supabase directamente, entra **sin permisos** hasta que
 
 Las reglas se aplican en la base de datos, no solo en la pantalla.
 
+## Simuladores (propuestas económicas)
+
+En **Simuladores** el asesor genera la propuesta económica de un aspirante y la descarga en PDF.
+
+- **Diplomados y cursos:** el precio, las opciones de pago y los datos del programa (fechas, horario, sede, módulos) salen del Catálogo y de cada generación. Solo aparecen las opciones públicas, de menor a mayor descuento; las cortesías y las internas nunca salen. Los pagos caen los días 15 de cada mes a partir del mes de inicio. Las opciones de egresado, socio COPARMEX o convenio llevan la nota de que están sujetas a confirmación.
+- **Posgrados:** colegiaturas por trimestre con Beca Impulso – Magis o Descuento Vinculación. El costo por materia, la inscripción, los programas y las fechas límite de pago de cada trimestre se cambian en **Ajustes** (abajo de la propuesta), sin tocar código.
+- Los asesores que aparecen en las propuestas también se editan en **Ajustes**. Se guardan en `config/simuladores`.
+
 ## Asistencia por QR
 
 En Asistencia (o en Hoy) → «Mostrar QR», solo el día de la clase. El código cambia cada 30 segundos y solo funciona desde 45 minutos antes hasta 30 minutos después del horario de la clase, así que una foto del QR mandada por WhatsApp no sirve. El alumno lo escanea y escribe su matrícula, correo o teléfono. Los alumnos no necesitan cuenta.

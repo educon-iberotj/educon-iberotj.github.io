@@ -995,7 +995,7 @@ const modCol = i => PALETA_MOD[i % PALETA_MOD.length];
 const PALETA = ['#F2A7AE','#F5C38E','#E9DE8A','#A9DDB0','#9FC3EE','#C7B2EC','#F0B3D8','#94D5D2','#D7C3A6','#B9C98A','#E8A98C','#A7B4D9'];
 
 // ---------- estado ----------
-const S = { programas:{}, gens:{}, profes:{}, orgs:{}, inter:{}, tareas:{}, preguntas:{}, alumnos:{}, asist:{}, precios:null, inh:{ lista:[] }, loaded:new Set() };
+const S = { programas:{}, gens:{}, profes:{}, orgs:{}, inter:{}, tareas:{}, preguntas:{}, alumnos:{}, asist:{}, precios:null, sim:null, inh:{ lista:[] }, loaded:new Set() };
 let db = null, user = null, myId = null, canWrite = true, dirty = false, ROL = 'admin';
 const edInhOk = () => canWrite && ['admin','coordinacion'].includes(ROL);
 const ui = { genTab:'activos', genSub:'', q:'', calMes:null, calProg:'', calLugar:'', calSalon:'', profQ:'', orgQ:'', orgEtapa:'', orgPrior:'', orgProg:'', newGen:false, tGroup:'estado', tMine:false, tQ:'', tShow:'', calColor:'', genGroup:'area', genArea:'' };
@@ -1152,6 +1152,7 @@ const NAV = [
   ['cobranza','Cobranza','<rect x="2.5" y="6" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 15h4"/>'],
   ['profesores','Profesores','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>'],
   ['programas','Catálogo','<path d="M4 5h16M4 12h16M4 19h10"/>'],
+  ['simuladores','Simuladores','<rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 6.5h8M8 11h2m4 0h2M8 15h2m4 0h2M8 18.5h2m4 0h2"/>'],
   ['descargas','Calendarios PDF','<path d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M14 3v5h5M12 11v6m-3-3l3 3 3-3"/>'],
   ['pendientes','Pendientes','<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/>'],
   ['faltantes','Por completar','<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4v.01"/>'],
@@ -1193,6 +1194,7 @@ function render() {
   else if (r === 'profesores') html = vProfes();
   else if (r.startsWith('p-')) html = vProfe(r.slice(2));
   else if (r === 'descargas') html = vDescargas();
+  else if (r === 'simuladores') html = vSimuladores();
   else if (r === 'programas') html = vProgramas();
   else if (r.startsWith('pr-')) html = vPrograma(r.slice(3));
   else if (r === 'vinculacion') html = vVinc();
@@ -2318,11 +2320,11 @@ function nuevaMatricula(anio) {
 function matriculaPersona(a) { for (const o of ((D.persona || {})[perKey(a)] || [])) if (S.alumnos[o]?.matricula) return S.alumnos[o].matricula; return nuevaMatricula(); }
 const COB_CLS = { 'Al corriente':'a-ok', 'Atrasado':'a-urg', 'Liquidado':'s-activo', 'Sin plan':'s-fin', 'Baja':'s-pausa' };
 const SECC = {
-  admin:['hoy','tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes','equipo'],
-  coordinacion:['hoy','tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
+  admin:['hoy','tablero','calendario','diplomados','simuladores','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes','equipo'],
+  coordinacion:['hoy','tablero','calendario','diplomados','simuladores','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
   cobranza:['alumnos','cobranza','pendientes'],
   asistencia:['hoy','asistencia','calendario'],
-  lectura:['hoy','tablero','calendario','diplomados','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
+  lectura:['hoy','tablero','calendario','diplomados','simuladores','descargas','vinculacion','profesores','programas','alumnos','cobranza','asistencia','pendientes','faltantes'],
 };
 const secOf = r => r.startsWith('t-') ? 'pendientes' : r.startsWith('d-') ? 'diplomados' : r.startsWith('p-') ? 'profesores' : r.startsWith('pr-') ? 'programas' : r.startsWith('o-') ? 'vinculacion' : r.startsWith('a-') ? 'alumnos' : r.startsWith('as-') ? 'asistencia' : r;
 const permitido = r => (SECC[ROL] || SECC.coordinacion).includes(secOf(r));
@@ -2706,6 +2708,201 @@ document.addEventListener('change', e => { const el = e.target; if (el.dataset &
 document.addEventListener('change', e => { const el = e.target; if (!el.dataset || !el.dataset.alcAdd || !el.value) return; const uid = el.dataset.alcAdd; const p = (ui.eq || []).find(q => q.id === uid); setAlcance(uid, [...new Set([...((p && p.alcance) || []), el.value])]); });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-alc-del]'); if (!b) return; const [uid, gid] = b.dataset.alcDel.split('|'); const p = (ui.eq || []).find(q => q.id === uid); setAlcance(uid, ((p && p.alcance) || []).filter(g => g !== gid)); });
 
+// ---------- simuladores · propuestas económicas ----------
+const SIM_LOGO = 'https://assets.cdn.filesafe.space/musPifv2JmLrY1uT63Kw/media/699e6d095dfd50c0b1006bd1.png';
+const SIM_BANNER = 'https://assets.cdn.filesafe.space/musPifv2JmLrY1uT63Kw/media/69af0c60ace647642ee9a107.png';
+const SIM_BASE = {
+  asesores:[
+    { nombre:'Mtra. Wendy Sánchez', email:'wendy.sanchez@tijuana.ibero.mx', tel:'+52 1 664 764 1119' },
+    { nombre:'Lic. Felipe Gameros Plascencia', email:'felipe.gameros@tijuana.ibero.mx', tel:'+52 1 664 764 1119' } ],
+  posgrados:{ costoMateria:18500, inscripcion:1910,
+    programas:['Maestría en Desarrollo Organizacional y del Potencial Humano','Maestría en Logística Internacional','Maestría en Proyectos para Ciudades Sostenibles'],
+    trimestres:[
+      { nombre:'Trimestre I 2027', clases:'5 de enero – 19 de marzo 2027', fechas:['16 de diciembre 2026','15 de enero 2027','19 de febrero 2027'] },
+      { nombre:'Trimestre II 2027', clases:'6 de abril – 18 de junio 2027', fechas:['2 de abril 2027','14 de mayo 2027','4 de junio 2027'] },
+      { nombre:'Trimestre III 2027', clases:'29 de junio – 10 de septiembre 2027', fechas:['25 de junio 2027','23 de julio 2027','20 de agosto 2027'] },
+      { nombre:'Trimestre IV 2027', clases:'28 de septiembre – 10 de diciembre 2027', fechas:['24 de septiembre 2027','22 de octubre 2027','19 de noviembre 2027'] },
+      { nombre:'Trimestre I 2028', clases:'Inicia el 4 de enero 2028', fechas:['17 de diciembre 2027','',''] } ] } };
+const simCfg = () => { const c = S.sim || {}; return { asesores:(c.asesores && c.asesores.length) ? c.asesores : SIM_BASE.asesores, posgrados:{ ...SIM_BASE.posgrados, ...(c.posgrados || {}) } }; };
+const simEdit = () => canWrite && ['admin','coordinacion'].includes(ROL);
+async function saveSim(cfg, msg) {
+  if (!db || !simEdit()) { toast('No tienes permiso para editar'); return; }
+  S.sim = cfg; render();
+  try { await db.doc('config/simuladores').set({ ...cfg, actualizadoEn:new Date().toISOString(), actualizadoPor:myId || null }); toast(msg || 'Guardado'); } catch (e) { toast('No se guardó'); }
+}
+const mxn = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const fLargaSim = s => { const d = pd(s); return `${d.getDate()} de ${MESL[d.getMonth()].toLowerCase()} ${d.getFullYear()}`; };
+// diplomados que se pueden ofrecer: con precio y que no han concluido
+const simGens = () => D.gens.filter(x => x.eq && x.eq.base > 0 && !['Concluido','Cancelado','Pausado','En desarrollo','Activo'].includes(x.st) && x.p.oferta !== 'Pausado' && (!x.sc.inicio || x.sc.inicio >= TODAY))
+  .sort((a, b) => (a.sc.inicio || '9999').localeCompare(b.sc.inicio || '9999') || a.nombre.localeCompare(b.nombre));
+// opciones públicas (sin cortesías ni internas), de menor a mayor descuento
+const simOps = e => [{ nombre:'Precio de lista', desc:0, pagos:Number(e.pagosLista) || 1 }, ...opsOrd(e).filter(o => !o.interna && (Number(o.desc) || 0) < 100)];
+const opCondicional = o => /egresad|socio|coparmex|convenio|empresa|vinculaci/i.test((o && o.nombre) || '');
+// pagos de diplomados: días 15 de cada mes, a partir del mes de inicio
+function quince(ini, k) { if (!ini) return 'Por confirmar'; const d = pd(ini); const f = new Date(d.getFullYear(), d.getMonth() + k, 15); return fLargaSim(ds(f)); }
+
+const SIM_CSS = `font-family:'Segoe UI',Arial,sans-serif;color:#111;background:#fff`;
+const simH = (titulo, sub) => `<div style="background:#eb1d33;padding:26px 34px;display:flex;align-items:center;justify-content:space-between;gap:16px">
+  <img src="${SIM_LOGO}" alt="IBERO" crossorigin="anonymous" style="height:58px;object-fit:contain" onerror="this.style.display='none'">
+  <div style="text-align:right;color:#fff"><div style="font-size:20px;font-weight:800">Propuesta Económica</div><div style="font-size:13px;opacity:.88">${sub}</div><div style="font-size:12px;opacity:.78;margin-top:2px">Generada el ${fLargaSim(TODAY)}</div></div></div>`;
+const simBox = (lbl, val, red) => `<div style="background:#f7f7f7;border-radius:8px;padding:14px 18px;border-left:4px solid ${red ? '#eb1d33' : '#111'}"><div style="font-size:11px;color:${red ? '#eb1d33' : '#555'};font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">${lbl}</div>${val}</div>`;
+function simContacto(a, programa) {
+  const tel = String(a.tel || '').replace(/\D/g, '');
+  const wa = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(`Hola ${a.nombre}, me gustaría recibir más información sobre ${programa} de la IBERO Tijuana.`)}` : '';
+  return `<div style="background:#f9f9f9;border-radius:8px;padding:16px 20px;margin-bottom:18px;border-top:3px solid #eb1d33;display:flex;gap:20px;flex-wrap:wrap">
+  <div style="flex:1;min-width:220px"><div style="font-size:11px;color:#eb1d33;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Dudas o aclaraciones</div>
+  <div style="font-size:13px;color:#333;line-height:1.9"><b>${esc(a.nombre)}</b><br>${a.email ? '✉️ ' + esc(a.email) + '<br>' : ''}${a.tel ? '📞 ' + esc(a.tel) : ''}${wa ? ` &nbsp;<a href="${wa}" target="_blank" style="display:inline-block;background:#25D366;color:#fff;text-decoration:none;font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px">WhatsApp</a>` : ''}</div></div>
+  <div style="flex:1;min-width:220px;border-left:1px solid #eee;padding-left:20px"><div style="font-size:11px;color:#555;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Dirección</div>
+  <div style="font-size:12px;color:#555;line-height:1.8"><b style="color:#111">Universidad Iberoamericana Tijuana</b><br>📍 Av. Centro Universitario #2501, Playas de Tijuana<br><a href="https://tijuana.ibero.mx" style="color:#eb1d33;text-decoration:none">tijuana.ibero.mx</a></div></div></div>`;
+}
+const simPie = dep => `<div style="margin-bottom:14px;border-radius:8px;overflow:hidden"><img src="${SIM_BANNER}" alt="" crossorigin="anonymous" style="width:100%;display:block" onerror="this.style.display='none'"></div>
+  <div style="border-top:1px solid #eee;padding-top:12px;font-size:10.5px;color:#999;line-height:1.6"><b style="color:#777">Aviso importante:</b> La presente propuesta económica es de carácter informativo y orientativo. Los costos, descuentos y condiciones aquí descritos están sujetos a cambios sin previo aviso por parte de la Universidad Iberoamericana Tijuana. La aplicación de becas y descuentos está condicionada al cumplimiento de los requisitos académicos y administrativos establecidos por la institución. Esta simulación no constituye un compromiso formal de inscripción ni garantía de disponibilidad de lugares o apoyos. Para información oficial y definitiva, consulta con ${dep}.</div>`;
+const simTabla = (filas) => `<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f0f0f0"><th style="padding:8px 18px;text-align:left;font-weight:600;color:#555;font-size:12px">Pago</th><th style="padding:8px 18px;text-align:left;font-weight:600;color:#555;font-size:12px">Fecha límite</th><th style="padding:8px 18px;text-align:right;font-weight:600;color:#555;font-size:12px">Monto</th></tr></thead><tbody>${filas.map((r, j) => `<tr style="border-bottom:${j < filas.length - 1 ? '1px solid #eee' : 'none'}"><td style="padding:10px 18px;font-weight:600">${esc(r.l)}</td><td style="padding:10px 18px;color:#444">${esc(r.f)}</td><td style="padding:10px 18px;text-align:right;font-weight:700">${mxn(r.m)}</td></tr>`).join('')}</tbody></table>`;
+
+// ---- propuesta de diplomado ----
+function propDiplomado(f) {
+  const x = D.byId[f.gen]; if (!x) return '';
+  const e = x.eq, g = x.g, ops = simOps(e), o = ops[Number(f.op) || 0] || ops[0], a = simCfg().asesores[Number(f.asesor)] || simCfg().asesores[0];
+  const tipo = (x.p.tipo || 'Diplomado'), prog = x.nombre;
+  const total = precioOp(e, o), desc = r2(e.base * (Number(o.desc) || 0) / 100);
+  const montos = montosOp(e, o); const conExtra = !!e.extra && !esContado(o);
+  const filas = montos.map((m, i) => { const ex = conExtra && i === montos.length - 1;
+    const n = montos.length - (conExtra ? 1 : 0);
+    return { l: ex ? e.extra.nombre : esContado(o) || n === 1 ? 'Pago único' : `${i + 1}ª mensualidad`, f: ex && e.extra.fecha ? fLargaSim(e.extra.fecha) : quince(x.sc.inicio, i), m }; });
+  const mods = (g.modulos || []).map(m => m.nombre).filter(Boolean);
+  const det = [['Fecha de inicio', x.sc.inicio ? fLargaSim(x.sc.inicio) : 'Por confirmar'], ['Días de clase', diasTxt(g) || 'Por confirmar'], ['Horario', g.horario || 'Por confirmar'],
+    ['Modalidad', g.modalidad || '—'], ...(g.sede && g.sede !== 'En línea' ? [['Sede', g.sede]] : []), ...(x.horas ? [['Duración', `${x.horas} horas`]] : [])];
+  return `<div style="${SIM_CSS}">${simH('Propuesta Económica', 'Educación Continua · Universidad Iberoamericana Tijuana')}
+  <div style="padding:30px 34px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px">${simBox('Aspirante', `<div style="font-size:18px;font-weight:800">${esc(f.nombre)} ${esc(f.apellido)}</div>`, true)}${simBox(`${esc(tipo)} de interés`, `<div style="font-size:14px;font-weight:700;line-height:1.3">${esc(prog)}</div>`)}</div>
+  <div style="font-weight:700;font-size:13px;color:#eb1d33;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Detalles del programa</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px 18px;margin-bottom:${mods.length ? 14 : 22}px;font-size:13px">${det.map(([k, v]) => `<div><div style="color:#777;font-size:11.5px">${k}</div><div style="font-weight:700">${esc(v)}</div></div>`).join('')}</div>
+  ${mods.length ? `<div style="background:#f9f9f9;border-radius:8px;padding:12px 18px;margin-bottom:22px;font-size:12.5px;color:#333;line-height:1.7"><b style="color:#111">Módulos</b><br>${mods.map((m, i) => `${i + 1}. ${esc(m)}`).join('<br>')}</div>` : ''}
+  <div style="font-weight:700;font-size:13px;color:#eb1d33;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Inversión</div>
+  <div style="border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;margin-bottom:18px;page-break-inside:avoid">
+    <div style="background:#eb1d33;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;color:#fff"><b style="font-size:14px">${esc(o.nombre)}</b><span style="font-size:12px;opacity:.92">${Number(o.desc) ? `Descuento ${Number(o.desc)}% aplicado` : 'Sin descuento'}</span></div>
+    <div style="padding:12px 18px;background:#fafafa;border-bottom:1px solid #eee;display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:#555">
+      <span>Inversión general: <b style="color:#111">${mxn(e.base)}</b></span>${desc ? `<span style="color:#eb1d33">Descuento: <b>-${mxn(desc)}</b></span>` : ''}${e.extra ? `<span>${esc(e.extra.nombre)}: <b style="color:#111">${mxn(e.extra.monto)}</b></span>` : ''}<span>Total: <b style="color:#111">${mxn(total)}</b></span></div>
+    ${simTabla(filas)}</div>
+  ${opCondicional(o) ? `<div style="border:1px solid #f5c0c6;background:#fff5f6;border-radius:8px;padding:12px 18px;margin-bottom:18px;font-size:12px;color:#555;line-height:1.7"><b style="color:#eb1d33">Sujeto a confirmación:</b> esta opción aplica al comprobar que cumples el requisito (egresado IBERO, socio COPARMEX o convenio de tu empresa, según corresponda). Tu asesor validará tu elegibilidad antes de la inscripción.</div>` : ''}
+  <div style="font-size:12px;color:#888;font-style:italic;margin-bottom:20px">* Las fechas de pago son los días 15 de cada mes a partir del mes de inicio. Los lugares están sujetos a disponibilidad.</div>
+  ${simContacto(a, `el ${tipo.toLowerCase()} ${prog}`)}${simPie('el Departamento de Educación Continua')}</div></div>`;
+}
+
+// ---- propuesta de posgrado ----
+function propPosgrado(f) {
+  const P = simCfg().posgrados, a = simCfg().asesores[Number(f.asesor)] || simCfg().asesores[0];
+  const mat = Number(f.materias) === 1 ? 1 : 2, base = r2(Number(P.costoMateria) * mat), i0 = Number(f.trim) || 0, colab = Number(f.colab) || 0;
+  const pct = i => f.beca === 'vinculacion' ? (colab >= 5 ? .4 : .3) : (i === 0 ? .5 : i === 1 ? .25 : .3);
+  const trims = [0, 1, 2].map(i => { const t = P.trimestres[i0 + i] || { nombre:`Trimestre ${i0 + i + 1}`, clases:'Por confirmar', fechas:[] };
+    const d = pct(i), descuento = r2(base * d), sub = r2(base - descuento), m = r2(sub / 3), ms = [m, m, r2(sub - 2 * m)];
+    return { t, d, descuento, sub, m, filas:ms.map((v, j) => ({ l:`${j + 1}ª mensualidad`, f:(t.fechas || [])[j] || 'Por confirmar', m:v })) }; });
+  const becaN = f.beca === 'vinculacion' ? 'Descuento Vinculación – Posgrados' : 'Beca Impulso – Magis Posgrados';
+  const becaT = f.beca === 'vinculacion' ? `<div style="font-size:13px;color:#333;line-height:1.6">Aplica para colaboradores de instituciones con acuerdo de vinculación vigente.<br><b>Colaboradores inscritos: ${colab} · Descuento: ${colab >= 5 ? 40 : 30}% en cada trimestre.</b></div>`
+    : `<div style="font-size:13px;color:#333;line-height:1.6;margin-bottom:6px">Exención del porcentaje otorgado sobre el costo de colegiaturas, pagando únicamente el porcentaje restante. Sujeto al cumplimiento de requisitos académicos por periodo.</div><div style="font-size:12px;color:#555;line-height:1.8"><b>Requisitos de promedio:</b><br>• Primer trimestre: promedio mínimo de 8.0 en licenciatura.<br>• Segundo trimestre: promedio mínimo de 9.0 en la IBERO.<br>• Tercer trimestre en adelante: promedio acumulado de 9.6 o mayor.</div>`;
+  return `<div style="${SIM_CSS}">${simH('Propuesta Económica', 'Posgrados · Universidad Iberoamericana Tijuana')}
+  <div style="padding:30px 34px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px">${simBox('Aspirante', `<div style="font-size:18px;font-weight:800">${esc(f.nombre)} ${esc(f.apellido)}</div>`, true)}${simBox('Programa de interés', `<div style="font-size:14px;font-weight:700;line-height:1.3">${esc(f.prog)}</div>`)}</div>
+  <div style="background:#fff5f6;border:1.5px solid #f5c0c6;border-radius:8px;padding:14px 18px;margin-bottom:22px"><div style="font-size:11px;color:#eb1d33;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">${becaN}</div>${becaT}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;background:#f9f9f9;border-radius:8px;padding:12px 18px;margin-bottom:16px;border:1px solid #eee"><div><b style="font-size:13px">Pago de inscripción</b><div style="font-size:12px;color:#777">Pago único al inicio del programa</div></div><b style="font-size:16px;color:#eb1d33">${mxn(P.inscripcion)}</b></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span style="font-size:14px;color:#555">Costo trimestral base (${mat === 1 ? '1 materia' : '2 materias'})</span><b style="font-size:16px">${mxn(base)} <span style="font-size:12px;font-weight:400;color:#888">/ trimestre</span></b></div>
+  <div style="font-weight:700;font-size:13px;color:#eb1d33;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Calendario de pagos</div>
+  ${trims.map((r, i) => `<div style="margin-bottom:18px;border:1px solid #e5e5e5;border-radius:10px;overflow:hidden;page-break-inside:avoid">
+    <div style="background:${i === 0 ? '#eb1d33' : '#111'};padding:10px 18px;display:flex;justify-content:space-between;align-items:center;color:#fff"><div><b style="font-size:14px">${esc(r.t.nombre)}</b>${i === 0 ? ' <span style="margin-left:8px;font-size:11px;background:rgba(255,255,255,.25);padding:2px 8px;border-radius:20px">Inicio</span>' : ''}<div style="font-size:11px;opacity:.85;margin-top:2px">Clases: ${esc(r.t.clases || 'Por confirmar')}</div></div><span style="font-size:12px;opacity:.92">Beca ${Math.round(r.d * 100)}% aplicada</span></div>
+    <div style="padding:12px 18px;background:#fafafa;border-bottom:1px solid #eee;display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:#555"><span>Costo base: <b style="color:#111">${mxn(base)}</b></span><span style="color:#eb1d33">Descuento beca: <b>-${mxn(r.descuento)}</b></span><span>Total trimestre: <b style="color:#111">${mxn(r.sub)}</b></span><span>Mensualidad: <b style="color:#eb1d33">${mxn(r.m)}</b></span></div>
+    ${simTabla(r.filas)}</div>`).join('')}
+  ${f.beca !== 'vinculacion' ? `<div style="border:1px solid #ddd;border-radius:8px;padding:12px 18px;margin-bottom:16px;font-size:12px;color:#555;line-height:1.7"><b style="color:#111">Nota Beca Impulso – Magis:</b> el porcentaje podrá ajustarse o suspenderse si el estudiante no cumple los promedios mínimos requeridos. El apoyo aplica exclusivamente al pago de colegiaturas; quedan excluidos inscripción, materiales y trámites.</div>` : ''}
+  <div style="font-size:12px;color:#888;font-style:italic;margin-bottom:20px">* El programa completo tiene un promedio de 8 trimestres. Los costos de los trimestres restantes se determinarán conforme al calendario vigente en cada periodo.</div>
+  ${simContacto(a, 'los programas de posgrado')}${simPie('el Departamento de Servicios Escolares')}</div></div>`;
+}
+
+// ---- vista ----
+function vSimuladores() {
+  const tab = ui.simTab === 'posgrados' ? 'posgrados' : 'diplomados';
+  const F = ui.simF = ui.simF || { diplomados:{ asesor:'0', op:'0' }, posgrados:{ asesor:'0', materias:'2', trim:'0', beca:'impulso' } };
+  const f = F[tab]; const C = simCfg();
+  const inp = (k, ph, t) => `<input class="in" data-sf="${k}" ${t ? `type="${t}" min="1"` : ''} placeholder="${ph}" value="${esc(f[k] || '')}">`;
+  const sl = (k, opts, attrs = '') => `<select class="in" data-sf="${k}" ${attrs}>${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(f[k] ?? '') === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const comunes = `${fld('Asesor', sl('asesor', C.asesores.map((a, i) => [i, a.nombre])))}${fld('Nombre', inp('nombre', 'Nombre'))}${fld('Apellidos', inp('apellido', 'Apellidos'))}`;
+  let form = '';
+  if (tab === 'diplomados') {
+    const gs = simGens(); if (!gs.some(x => x.id === f.gen)) f.gen = (gs[0] || {}).id || '';
+    const x = D.byId[f.gen]; const ops = x ? simOps(x.eq) : [];
+    if (!ops[Number(f.op)]) f.op = '0';
+    form = `<div class="form">${comunes}${fld('Diplomado o curso', gs.length ? sl('gen', gs.map(x => [x.id, `${x.nombre}${x.sc.inicio ? ' · inicia ' + fd(x.sc.inicio) : ''}`]), 'data-rr="1"') : '<div class="muted small">No hay diplomados con precio y fecha por venir.</div>', true)}</div>
+    ${x ? `<div class="f"><label>Opción de pago</label><div class="chips">${ops.map((o, i) => `<button class="chip ${String(i) === String(f.op) ? 'on' : ''}" data-act="sim-op" data-v="${i}">${esc(o.nombre)}${Number(o.desc) ? ' · ' + Number(o.desc) + '%' : ''} · ${money(precioOp(x.eq, o))}</button>`).join('')}</div>
+      ${opCondicional(ops[Number(f.op)]) ? '<div class="small muted" style="margin-top:4px">La propuesta dirá que esta opción está sujeta a confirmación del requisito.</div>' : ''}</div>` : ''}`;
+  } else {
+    const P = C.posgrados; if (!P.programas.includes(f.prog)) f.prog = P.programas[0] || '';
+    form = `<div class="form">${comunes}${fld('Programa', sl('prog', P.programas.map(p => [p, p])), true)}
+      ${fld('Materias por trimestre', sl('materias', [['1', `1 materia — ${money(P.costoMateria)}`], ['2', `2 materias — ${money(P.costoMateria * 2)}`]]))}
+      ${fld('Trimestre de inicio', sl('trim', P.trimestres.map((t, i) => [i, `${t.nombre}${t.clases ? ' · ' + t.clases.split('–')[0].replace(/^Inicia el /, '').trim() : ''}`])))}</div>
+      <div class="f"><label>Tipo de beca</label><div class="chips"><button class="chip ${f.beca !== 'vinculacion' ? 'on' : ''}" data-act="sim-beca" data-v="impulso">Beca Impulso – Magis · 50% / 25% / 30%</button><button class="chip ${f.beca === 'vinculacion' ? 'on' : ''}" data-act="sim-beca" data-v="vinculacion">Descuento Vinculación · 30% (1–4) o 40% (5+)</button></div></div>
+      ${f.beca === 'vinculacion' ? `<div class="form">${fld('Colaboradores inscritos de la institución', inp('colab', 'Ej. 3', 'number'))}</div>` : ''}`;
+  }
+  const doc = ui.simDoc && ui.simDoc.tab === tab ? ui.simDoc : null;
+  const ajustes = simEdit() ? `<details class="card pad sec" ${ui.simAj ? 'open' : ''} data-sim-aj><summary style="cursor:pointer;font-weight:700">Ajustes de ${tab === 'posgrados' ? 'posgrados y asesores' : 'asesores'}</summary>
+    <div class="lbl">Asesores (salen en la propuesta)</div>
+    ${C.asesores.map((a, i) => `<div class="form" style="align-items:end">${fld('Nombre', `<input class="in" data-sc="asesores|${i}|nombre" value="${esc(a.nombre)}">`)}${fld('Correo', `<input class="in" data-sc="asesores|${i}|email" value="${esc(a.email || '')}">`)}${fld('Teléfono / WhatsApp', `<input class="in" data-sc="asesores|${i}|tel" value="${esc(a.tel || '')}">`)}<div><button class="btn sm danger" data-act="sim-as-del" data-i="${i}">Quitar</button></div></div>`).join('')}
+    <div><button class="btn sm" data-act="sim-as-add">+ Agregar asesor</button></div>
+    ${tab === 'posgrados' ? `<hr style="border:0;border-top:1px solid var(--line);width:100%">
+    <div class="form">${fld('Costo por materia (por trimestre)', `<input class="in" type="number" data-sc="posgrados|costoMateria" value="${esc(C.posgrados.costoMateria)}">`)}${fld('Inscripción', `<input class="in" type="number" data-sc="posgrados|inscripcion" value="${esc(C.posgrados.inscripcion)}">`)}
+    ${fld('Programas (uno por renglón)', `<textarea class="in" data-sc="posgrados|programas">${esc(C.posgrados.programas.join('\n'))}</textarea>`, true)}</div>
+    <div class="lbl">Trimestres y fechas límite de pago</div>
+    <div class="tbl-w"><table class="ptbl"><thead><tr><th>Trimestre</th><th>Clases</th><th>1ª mensualidad</th><th>2ª</th><th>3ª</th><th></th></tr></thead><tbody>
+    ${C.posgrados.trimestres.map((t, i) => `<tr><td><input class="in" data-sc="trim|${i}|nombre" value="${esc(t.nombre)}"></td><td><input class="in" data-sc="trim|${i}|clases" value="${esc(t.clases || '')}"></td>${[0, 1, 2].map(j => `<td><input class="in" data-sc="trimf|${i}|${j}" value="${esc((t.fechas || [])[j] || '')}" placeholder="Por confirmar"></td>`).join('')}<td><button class="btn sm danger" data-act="sim-tr-del" data-i="${i}">✕</button></td></tr>`).join('')}
+    </tbody></table></div><div><button class="btn sm" data-act="sim-tr-add">+ Agregar trimestre</button></div>
+    <div class="note small">Las fechas se escriben como deben salir en la propuesta (ej. «15 de enero 2027»). Si una queda vacía, sale «Por confirmar». Al elegir el trimestre de inicio, la propuesta toma ese y los dos siguientes.</div>` : ''}
+  </details>` : '';
+  return `<div class="dash-hero"><div><div class="dh-hi">Propuestas económicas</div><h1>Simuladores</h1><p>${tab === 'diplomados' ? 'Precios, opciones de pago y fechas salen directo del catálogo y de cada generación.' : 'Colegiaturas de posgrado con becas por trimestre.'}</p></div></div>
+  <div class="gtabs"><button class="${tab === 'diplomados' ? 'on' : ''}" data-act="sim-tab" data-v="diplomados">Diplomados y cursos</button><button class="${tab === 'posgrados' ? 'on' : ''}" data-act="sim-tab" data-v="posgrados">Posgrados</button></div>
+  <section class="card pad sec">${form}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="sim-gen">Generar propuesta</button>${doc ? '<button class="btn" data-act="sim-pdf">Descargar PDF</button>' : ''}</div></section>
+  ${doc ? `<div id="sim-doc" style="max-width:820px;margin:20px auto 0;border-radius:12px;overflow:hidden;box-shadow:0 4px 28px rgba(0,0,0,.10)">${doc.html}</div>` : ''}
+  ${ajustes ? `<div style="margin-top:20px">${ajustes}</div>` : ''}`;
+}
+function simGenerar() {
+  const tab = ui.simTab === 'posgrados' ? 'posgrados' : 'diplomados'; const f = ui.simF[tab];
+  const falta = [!(f.nombre || '').trim() && 'nombre', !(f.apellido || '').trim() && 'apellidos', tab === 'diplomados' && !f.gen && 'diplomado', tab === 'posgrados' && f.beca === 'vinculacion' && !(Number(f.colab) > 0) && 'número de colaboradores'].filter(Boolean);
+  if (falta.length) { toast('Falta: ' + falta.join(', ')); return; }
+  const tc = t => String(t || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es-MX').split(' ').map((w, i) => i && /^(de|del|la|las|los|y)$/.test(w) ? w : w.charAt(0).toLocaleUpperCase('es-MX') + w.slice(1)).join(' ');
+  f.nombre = tc(f.nombre); f.apellido = tc(f.apellido);
+  ui.simDoc = { tab, html: tab === 'diplomados' ? propDiplomado(f) : propPosgrado(f), file:`Propuesta_${(f.nombre + '_' + f.apellido).replace(/\s+/g, '_')}_IBERO.pdf` };
+  render(); setTimeout(() => { const d = document.getElementById('sim-doc'); if (d) d.scrollIntoView({ behavior:'smooth', block:'start' }); }, 50);
+}
+function cargarScript(src) { return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`) && window.html2pdf) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+async function simPDF() {
+  const el = document.getElementById('sim-doc'); if (!el || !ui.simDoc) return; toast('Preparando PDF…');
+  try { await cargarScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+    await window.html2pdf().set({ margin:[6, 0, 6, 0], filename:ui.simDoc.file, image:{ type:'jpeg', quality:.98 }, html2canvas:{ scale:2, useCORS:true }, jsPDF:{ unit:'mm', format:'a4', orientation:'portrait' }, pagebreak:{ mode:['css', 'legacy'] } }).from(el.firstElementChild).save();
+  } catch (e) { toast('No se pudo generar el PDF'); }
+}
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.sf && ui.simF) { const tab = ui.simTab === 'posgrados' ? 'posgrados' : 'diplomados'; ui.simF[tab][el.dataset.sf] = el.value; } });
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset) return;
+  if (el.dataset.sf && ui.simF) { const tab = ui.simTab === 'posgrados' ? 'posgrados' : 'diplomados'; ui.simF[tab][el.dataset.sf] = el.value; if (el.dataset.rr) ui.simF[tab].op = '0'; if (el.tagName === 'SELECT') { el.blur(); render(); } return; }
+  if (el.dataset.sc) {
+    const c = clone(simCfg()); const [k, i, j] = el.dataset.sc.split('|'); ui.simAj = true;
+    if (k === 'asesores') c.asesores[Number(i)][j] = el.value.trim();
+    else if (k === 'posgrados') c.posgrados[i] = i === 'programas' ? el.value.split('\n').map(s => s.trim()).filter(Boolean) : Number(el.value) || 0;
+    else if (k === 'trim') c.posgrados.trimestres[Number(i)][j] = el.value.trim();
+    else if (k === 'trimf') { const t = c.posgrados.trimestres[Number(i)]; t.fechas = [0, 1, 2].map(n => (t.fechas || [])[n] || ''); t.fechas[Number(j)] = el.value.trim(); }
+    saveSim(c, 'Ajuste guardado');
+  }
+});
+document.addEventListener('toggle', e => { if (e.target.dataset && e.target.hasAttribute('data-sim-aj')) ui.simAj = e.target.open; }, true);
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('[data-act^="sim-"]'); if (!a) return; const act = a.dataset.act; const tab = ui.simTab === 'posgrados' ? 'posgrados' : 'diplomados';
+  if (act === 'sim-tab') { ui.simTab = a.dataset.v; render(); }
+  else if (act === 'sim-op') { ui.simF.diplomados.op = a.dataset.v; render(); }
+  else if (act === 'sim-beca') { ui.simF.posgrados.beca = a.dataset.v; render(); }
+  else if (act === 'sim-gen') simGenerar();
+  else if (act === 'sim-pdf') simPDF();
+  else if (act === 'sim-as-add') { const c = clone(simCfg()); c.asesores.push({ nombre:'Nuevo asesor', email:'', tel:'+52 1 664 764 1119' }); ui.simAj = true; saveSim(c, 'Asesor agregado'); }
+  else if (act === 'sim-as-del') { const c = clone(simCfg()); if (c.asesores.length <= 1) { toast('Debe quedar al menos un asesor'); return; } c.asesores.splice(Number(a.dataset.i), 1); ui.simAj = true; ['diplomados','posgrados'].forEach(t => { if (ui.simF && ui.simF[t]) ui.simF[t].asesor = '0'; }); saveSim(c, 'Asesor quitado'); }
+  else if (act === 'sim-tr-add') { const c = clone(simCfg()); c.posgrados.trimestres.push({ nombre:'Nuevo trimestre', clases:'', fechas:['','',''] }); ui.simAj = true; saveSim(c, 'Trimestre agregado'); }
+  else if (act === 'sim-tr-del') { const c = clone(simCfg()); c.posgrados.trimestres.splice(Number(a.dataset.i), 1); ui.simAj = true; if (ui.simF) ui.simF.posgrados.trim = '0'; saveSim(c, 'Trimestre quitado'); }
+});
+
 // ---------- eventos ----------
 document.addEventListener('change', e => {
   const el = e.target;
@@ -3022,6 +3219,7 @@ async function start() {
   db.doc('config/inhabiles').onSnapshot(d => { S.inh = d.exists ? d.data() : { lista:[] }; render(); }, () => {});
   sub('tareas', 'tareas'); sub('preguntas', 'preguntas'); sub('alumnos', 'alumnos'); sub('asistencias', 'asist');
   db.doc('config/precios').onSnapshot(d => { S.precios = d.exists ? d.data() : null; render(); }, () => {});
+  db.doc('config/simuladores').onSnapshot(d => { S.sim = d.exists ? d.data() : null; render(); }, () => {});
   sub('generaciones', 'gens');
   if (canWrite && ['admin','coordinacion'].includes(ROL)) sub('ics', 'ics');
 }
