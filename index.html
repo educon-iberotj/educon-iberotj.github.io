@@ -2738,8 +2738,8 @@ const simGens = () => D.gens.filter(x => x.eq && x.eq.base > 0 && !['Concluido',
 // opciones públicas (sin cortesías ni internas), de menor a mayor descuento
 const simOps = e => [{ nombre:'Precio de lista', desc:0, pagos:Number(e.pagosLista) || 1 }, ...opsOrd(e).filter(o => !o.interna && (Number(o.desc) || 0) < 100)];
 const opCondicional = o => /egresad|socio|coparmex|convenio|empresa|vinculaci/i.test((o && o.nombre) || '');
-// pagos de diplomados: días 15 de cada mes, a partir del mes de inicio
-function quince(ini, k) { if (!ini) return 'Por confirmar'; const d = pd(ini); const f = new Date(d.getFullYear(), d.getMonth() + k, 15); return fLargaSim(ds(f)); }
+// pagos de diplomados: el 1º un día antes del inicio; los demás, el mismo día del mes en que inicia
+function fechaPago(ini, k) { if (!ini) return 'Por confirmar'; return fLargaSim(k === 0 ? addDays(ini, -1) : addMonths(ini, k)); }
 
 const SIM_CSS = `font-family:'Segoe UI',Arial,sans-serif;color:#111;background:#fff`;
 const simH = (titulo, sub) => `<div style="background:#eb1d33;padding:26px 34px;display:flex;align-items:center;justify-content:space-between;gap:16px">
@@ -2768,9 +2768,9 @@ function propDiplomado(f) {
   const montos = montosOp(e, o); const conExtra = !!e.extra && !esContado(o);
   const filas = montos.map((m, i) => { const ex = conExtra && i === montos.length - 1;
     const n = montos.length - (conExtra ? 1 : 0);
-    return { l: ex ? e.extra.nombre : esContado(o) || n === 1 ? 'Pago único' : `${i + 1}ª mensualidad`, f: ex && e.extra.fecha ? fLargaSim(e.extra.fecha) : quince(x.sc.inicio, i), m }; });
+    return { l: ex ? e.extra.nombre : esContado(o) || n === 1 ? 'Pago único' : `${i + 1}ª mensualidad`, f: ex && e.extra.fecha ? fLargaSim(e.extra.fecha) : fechaPago(x.sc.inicio, i), m }; });
   const mods = (g.modulos || []).map(m => m.nombre).filter(Boolean);
-  const det = [['Fecha de inicio', x.sc.inicio ? fLargaSim(x.sc.inicio) : 'Por confirmar'], ['Días de clase', diasTxt(g) || 'Por confirmar'], ['Horario', g.horario || 'Por confirmar'],
+  const det = [['Fecha de inicio', x.sc.inicio ? fLargaSim(x.sc.inicio) : 'Por confirmar'], ['Fecha de término', x.sc.fin ? fLargaSim(x.sc.fin) + (x.sc.finEst ? ' (aprox.)' : '') : 'Por confirmar'], ['Días de clase', diasTxt(g) || 'Por confirmar'], ['Horario', g.horario || 'Por confirmar'],
     ['Modalidad', g.modalidad || '—'], ...(g.sede && g.sede !== 'En línea' ? [['Sede', g.sede]] : []), ...(x.horas ? [['Duración', `${x.horas} horas`]] : [])];
   return `<div style="${SIM_CSS}">${simH('Propuesta Económica', 'Educación Continua · Universidad Iberoamericana Tijuana')}
   <div style="padding:30px 34px">
@@ -2785,7 +2785,8 @@ function propDiplomado(f) {
       <span>Inversión general: <b style="color:#111">${mxn(e.base)}</b></span>${desc ? `<span style="color:#eb1d33">Descuento: <b>-${mxn(desc)}</b></span>` : ''}${e.extra ? `<span>${esc(e.extra.nombre)}: <b style="color:#111">${mxn(e.extra.monto)}</b></span>` : ''}<span>Total: <b style="color:#111">${mxn(total)}</b></span></div>
     ${simTabla(filas)}</div>
   ${opCondicional(o) ? `<div style="border:1px solid #f5c0c6;background:#fff5f6;border-radius:8px;padding:12px 18px;margin-bottom:18px;font-size:12px;color:#555;line-height:1.7"><b style="color:#eb1d33">Sujeto a confirmación:</b> esta opción aplica al comprobar que cumples el requisito (egresado IBERO, socio COPARMEX o convenio de tu empresa, según corresponda). Tu asesor validará tu elegibilidad antes de la inscripción.</div>` : ''}
-  <div style="font-size:12px;color:#888;font-style:italic;margin-bottom:20px">* Las fechas de pago son los días 15 de cada mes a partir del mes de inicio. Los lugares están sujetos a disponibilidad.</div>
+  <div style="border:1px solid #ddd;border-radius:8px;padding:12px 18px;margin-bottom:12px;font-size:12px;color:#555;line-height:1.7"><b style="color:#111">Importante:</b> si el pago se realiza después de su fecha límite, se genera un recargo por mora del <b style="color:#eb1d33">6%</b>.</div>
+  <div style="font-size:12px;color:#888;font-style:italic;margin-bottom:20px">* El primer pago vence un día antes del inicio del programa; los siguientes, el mismo día de cada mes en que inicia. Los lugares están sujetos a disponibilidad.</div>
   ${simContacto(a, `el ${tipo.toLowerCase()} ${prog}`)}${simPie('el Departamento de Educación Continua')}</div></div>`;
 }
 
